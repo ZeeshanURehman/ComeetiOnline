@@ -2,7 +2,7 @@
 -- audit log access, staff roles and settings.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 create function pg_temp.login(p_user uuid, p_aal text default 'aal2') returns void
 language sql as $$
@@ -142,6 +142,21 @@ reset role;
 select ok(
   (select terms_version = '2026-12' and demo_mode from public.app_config),
   'settings change, and demo mode stays on'
+);
+
+-- Uninvited email accounts (self sign-ups) are removed after a day.
+insert into auth.users (id, email, created_at) values
+  ('e0000000-0000-0000-0000-0000000000e0', 'outsider@example.test', now() - interval '2 days'),
+  ('e0000000-0000-0000-0000-0000000000e1', 'fresh@example.test', now());
+update auth.users set created_at = now() - interval '2 days'
+ where id in ('a0000000-0000-0000-0000-0000000000a1', 'a7000000-0000-0000-0000-000000000007');
+select private.purge_uninvited_email_accounts();
+select ok(
+  not exists (select 1 from auth.users where id = 'e0000000-0000-0000-0000-0000000000e0')
+  and exists (select 1 from auth.users where id = 'e0000000-0000-0000-0000-0000000000e1')
+  and exists (select 1 from auth.users where id = 'a0000000-0000-0000-0000-0000000000a1')
+  and exists (select 1 from auth.users where id = 'a7000000-0000-0000-0000-000000000007'),
+  'old email accounts without a staff role are removed; staff, app users and new accounts stay'
 );
 
 select * from finish();

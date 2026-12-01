@@ -40,7 +40,10 @@ sms_sent = 30
 token_verifications = 30
 
 [auth.email]
-enable_signup = false
+# Must stay true: in the CLI this switch enables the email provider, which
+# staff need to sign in. Uninvited email accounts get no access and are
+# deleted after a day (migration 20261201000500).
+enable_signup = true
 enable_confirmations = true
 
 [auth.sms]

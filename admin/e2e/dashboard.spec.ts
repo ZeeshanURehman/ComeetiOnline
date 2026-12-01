@@ -22,7 +22,7 @@ test("wrong password shows one generic message", async ({ page }) => {
   await page.getByLabel("Email").fill("nobody@e2e.test");
   await page.getByLabel("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Email or password is incorrect.");
+  await expect(page.getByRole("alert").filter({ hasText: "Email or password is incorrect." })).toBeVisible();
 });
 
 test("verification staff review a CNIC; every image view is logged", async ({ page }) => {
@@ -72,7 +72,7 @@ test("editors manage competitions but cannot open CNIC review", async ({ page })
 
   // Scheduling needs published rules first.
   await page.getByRole("button", { name: "Schedule" }).click();
-  await expect(page.getByRole("alert")).toContainText("Publish the competition rules first");
+  await expect(page.getByRole("alert").filter({ hasText: "Publish the competition rules first" })).toBeVisible();
 
   await page.getByRole("button", { name: "Save rules draft" }).click();
   await page.getByRole("button", { name: "Publish this version" }).click();

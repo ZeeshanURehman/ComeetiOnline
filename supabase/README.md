@@ -32,7 +32,7 @@ For dev and staging only, run `seed.sql` in the SQL editor to load the demo comp
 
 - **Phone provider:** enable sign-ups and confirmations.
 - **OTP:** length 6, expiry 300 seconds.
-- **Email:** disable sign-ups. Staff are invited instead.
+- **Email:** keep the Email provider enabled, because staff sign in with it. Turn off email confirmations for invited staff only if you need to. An outsider's self-created email account gets no profile and no role, so it can do nothing, and a daily job deletes it after a day.
 - **Multi-factor:** enable TOTP.
 - **Rate limits:** keep SMS sends low, for example 30 per hour to start. Raise the limit when usage needs it.
 - **CAPTCHA:** turn on Cloudflare Turnstile in Phase 3, when the app sends tokens.

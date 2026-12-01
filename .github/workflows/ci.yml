@@ -61,7 +61,15 @@ jobs:
           cache: true
 
       - name: Build APK
-        run: flutter build apk --flavor dev --debug
+        # On failure, publish Gradle's error section as annotations so it can
+        # be read on the pull request without opening the full log.
+        run: |
+          set -o pipefail
+          if ! flutter build apk --flavor dev --debug 2>&1 | tee build.log; then
+            sed -n '/What went wrong/,/\* Try:/p' build.log | head -40 | sed 's/^/::error title=Gradle::/'
+            grep -E '^(e: |error: |ERROR: )|Execution failed for task' build.log | head -20 | sed 's/^/::error title=Build::/'
+            exit 1
+          fi
 
   database:
     name: Database (migrations, pgTAP security tests)
