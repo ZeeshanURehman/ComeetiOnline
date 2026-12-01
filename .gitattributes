@@ -1,0 +1,12 @@
+# Keep LF everywhere so format checks and diffs behave the same on Windows and CI.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.jar binary
+*.ttf binary
+*.otf binary

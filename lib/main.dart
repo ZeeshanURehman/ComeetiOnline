@@ -1,44 +1,55 @@
-import 'package:comeeti_online/screens/dashboard/provider/dashboard_provider.dart';
-import 'package:comeeti_online/screens/dashboard/views/dashboard_view.dart';
-import 'package:comeeti_online/screens/newComeeti/provider/new_commeti_provider.dart';
-import 'package:comeeti_online/screens/resetPassword/provider/reset_password_provider.dart';
-import 'package:comeeti_online/screens/signin/signin_provider.dart';
-import 'package:comeeti_online/screens/signin/signin_view.dart';
-import 'package:comeeti_online/screens/signup/signup_provider.dart';
-import 'package:comeeti_online/screens/signup/signup_view.dart';
-import 'package:comeeti_online/screens/splash_screen.dart';
-import 'package:comeeti_online/widgets/custom_bottom_bar.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get_navigation/src/root/get_material_app.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() => runApp(MyApp());
+import 'app/app.dart';
+import 'core/storage/preferences.dart';
+import 'data/account/account_repository.dart';
+import 'data/auth/phone_auth_repository.dart';
+import 'data/competitions/competition_repository.dart';
+import 'data/demo/demo_backend.dart';
+import 'data/registration/registration_repository.dart';
+import 'data/session/session_repository.dart';
+import 'data/session/supabase_session_repository.dart';
+import 'data/supabase/supabase_env.dart';
+import 'data/support/support_repository.dart';
 
-class MyApp extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return MultiProvider(
-   
-      providers: [
-        ChangeNotifierProvider(create: (_) => SignInProvider()),
-        ChangeNotifierProvider(create: (_) => SignupProvider()),
-        ChangeNotifierProvider(create: (_) => ResetPasswordProvider()),
-        ChangeNotifierProvider(create: (_) => NewComeetiProvider()),
-        ChangeNotifierProvider(create: (_) => DashboardProvider()),
-      ],
-      child: ScreenUtilInit(
-          designSize: const Size(430,932),
-          minTextAdapt: true,
-          splitScreenMode: true,
-        builder: (_,child) {
-          return const GetMaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'ComeetiOnline',
-            home: SplashView(),
-          );
-        }
-      ),
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+
+  final overrides = [sharedPreferencesProvider.overrideWithValue(prefs)];
+
+  // Without SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY dev builds run on the in-memory demo backend.
+  if (SupabaseEnv.isConfigured) {
+    await Supabase.initialize(
+      url: SupabaseEnv.url,
+      publishableKey: SupabaseEnv.publishableKey,
     );
+    final client = Supabase.instance.client;
+    overrides.addAll([
+      sessionRepositoryProvider.overrideWithValue(
+        SupabaseSessionRepository(client),
+      ),
+      phoneAuthRepositoryProvider.overrideWithValue(
+        SupabasePhoneAuthRepository(client),
+      ),
+      registrationRepositoryProvider.overrideWithValue(
+        SupabaseRegistrationRepository(client),
+      ),
+      competitionRepositoryProvider.overrideWithValue(
+        SupabaseCompetitionRepository(client),
+      ),
+      supportRepositoryProvider.overrideWithValue(
+        SupabaseSupportRepository(client),
+      ),
+      accountRepositoryProvider.overrideWithValue(
+        SupabaseAccountRepository(client),
+      ),
+      usingDemoBackendProvider.overrideWithValue(false),
+    ]);
   }
+
+  runApp(ProviderScope(overrides: overrides, child: const ComeetiApp()));
 }
