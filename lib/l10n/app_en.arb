@@ -1,0 +1,368 @@
+{
+  "@@locale": "en",
+  "appTitle": "ComeetiOnline",
+  "commonRetry": "Retry",
+  "commonLoading": "Loading",
+  "commonContinue": "Continue",
+  "commonBack": "Back",
+  "commonGenericError": "Something went wrong. Please try again.",
+  "commonDemoBanner": "Demo mode: every competition and result shown is demonstration data. No real prizes.",
+  "commonDemoBadge": "Demo",
+  "onboardingTitle1": "Win prizes you love",
+  "onboardingBody1": "Browse prize competitions in one simple, trusted app.",
+  "onboardingTitle2": "Verified members only",
+  "onboardingBody2": "Every member confirms their WhatsApp number and CNIC, so competitions stay fair.",
+  "onboardingTitle3": "Follow every result",
+  "onboardingBody3": "See the competitions you have joined and every published result in one place.",
+  "onboardingNext": "Next",
+  "onboardingSkip": "Skip",
+  "onboardingCreateAccount": "Create account",
+  "onboardingHaveAccount": "I already have an account",
+  "phoneLabel": "WhatsApp number",
+  "phoneHint": "300 1234567",
+  "phoneInvalid": "Enter a Pakistani mobile number, for example 300 1234567",
+  "sendCode": "Send code",
+  "signInTitle": "Sign in",
+  "signInIntro": "Enter your WhatsApp number. We will send you a 6-digit code on WhatsApp.",
+  "signInNoAccount": "New here? Create an account",
+  "registerTitle": "Create account",
+  "registerIntro": "Use your name exactly as it appears on your CNIC.",
+  "nameLabel": "Full name",
+  "nameInvalid": "Enter your full name as on your CNIC",
+  "ageConfirm": "I am 18 years or older",
+  "ageRequired": "Confirm that you are 18 or older",
+  "termsAccept": "I accept the Terms and Conditions and the Privacy Policy",
+  "termsRequired": "Accept the terms to continue",
+  "termsRead": "Read the terms",
+  "termsSheetTitle": "Terms and Privacy Policy (draft)",
+  "termsSheetBody": "The full Terms and Conditions and Privacy Policy will be published here before launch. During the demo phase there are no real prizes and no money is collected. We use your name, WhatsApp number, profile picture and CNIC only to verify who you are.",
+  "registerHaveAccount": "Already have an account? Sign in",
+  "verifyTitle": "Enter code",
+  "verifyBody": "We sent a 6-digit code to {phone} on WhatsApp.",
+  "@verifyBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyResendIn": "Resend code in {seconds} s",
+  "@verifyResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyCodeLabel": "Verification code",
+  "verifyResend": "Resend code",
+  "verifyCodeSent": "A new code is on its way.",
+  "verifyChangeNumber": "Change number",
+  "verifyChecking": "Checking code",
+  "verifyDemoHint": "Demo build: the code is 123456.",
+  "verifyMissing": "Start again by entering your WhatsApp number.",
+  "devToolsTitle": "Developer preview (dev build only)",
+  "devContinueApproved": "Continue as approved demo user",
+  "devPreviewStatus": "Preview account status",
+  "devSimulateApprove": "Simulate approval",
+  "devSimulateReject": "Simulate rejection",
+  "setupStep": "Step {step} of {total}",
+  "@setupStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setupSignOut": "Sign out",
+  "detailsTitle": "Your details",
+  "detailsIntro": "Confirm your name and accept the terms to continue.",
+  "photoTitle": "Profile picture",
+  "photoIntro": "Add a clear photo of your face. It helps our team match you to your CNIC.",
+  "photoTake": "Take photo",
+  "photoChoose": "Choose from gallery",
+  "photoUse": "Use this photo",
+  "photoProcessing": "Preparing photo",
+  "photoUnreadable": "That photo could not be opened. Try another one.",
+  "cnicTitle": "Verify your identity",
+  "consentTitle": "Before you upload your CNIC",
+  "consentWhy": "We check every member's CNIC so that members are real, eligible people with one account each.",
+  "consentWho": "Only trained verification staff can see your CNIC photos, and every view is recorded.",
+  "consentRetention": "Your photos are stored privately and deleted {days} days after our decision. We keep only the result, a coded reference and the last 4 digits.",
+  "@consentRetention": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "consentMetadata": "Location and camera details are removed from your photos before they are stored.",
+  "consentAgree": "I agree to share my CNIC for identity verification",
+  "cnicNumberTitle": "CNIC number",
+  "cnicNumberLabel": "CNIC number",
+  "cnicNumberHint": "12345-1234567-1",
+  "cnicNumberInvalid": "Enter your 13-digit CNIC number",
+  "cnicFrontTitle": "Front of your CNIC",
+  "cnicBackTitle": "Back of your CNIC",
+  "cnicTips": "Place the card on a dark, flat surface. Fill the frame, avoid flash and reflections, and make sure all text is sharp.",
+  "cnicTakeFront": "Take photo of front",
+  "cnicTakeBack": "Take photo of back",
+  "cnicIssueBlurry": "This photo looks blurry. Hold the phone steady and try again.",
+  "cnicIssueGlare": "There is glare on the card. Move away from direct light.",
+  "cnicIssueTooSmall": "The card is too small in the photo. Move closer.",
+  "cnicLooksClear": "The photo looks clear.",
+  "cnicRetake": "Retake",
+  "cnicUseAnyway": "Use anyway",
+  "cnicUsePhoto": "Use this photo",
+  "cnicReviewTitle": "Check and submit",
+  "cnicReviewBody": "Make sure the number and both photos are correct.",
+  "cnicAttemptsLeft": "Upload attempts left: {left} of {total}",
+  "@cnicAttemptsLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cnicSubmit": "Submit for verification",
+  "cnicUploading": "Uploading securely",
+  "statusIncompleteTitle": "Finish creating your account",
+  "statusIncompleteBody": "Add your details to continue.",
+  "statusOtpPendingTitle": "Confirm your WhatsApp number",
+  "statusOtpPendingBody": "Sign out and sign in again to receive a new code.",
+  "statusCnicPendingTitle": "Verification in progress",
+  "statusCnicPendingBody": "Our team is reviewing your CNIC. You can close the app; we will notify you when the review is done.",
+  "statusCnicVerifiedTitle": "CNIC verified",
+  "statusCnicVerifiedBody": "Your identity is confirmed. We are finishing your account setup.",
+  "statusCnicRejectedTitle": "We could not verify your CNIC",
+  "statusSuspendedTitle": "Account suspended",
+  "statusSuspendedBody": "Your account is suspended. Please contact support for help.",
+  "statusCheckAgain": "Check status",
+  "statusUploadAgain": "Upload again",
+  "statusNoAttempts": "You have used all upload attempts. Please contact support.",
+  "statusContactSupport": "Contact support",
+  "statusSignOut": "Sign out",
+  "reasonBlurry": "The photos were not clear enough to read.",
+  "reasonMismatch": "The details on the CNIC did not match your profile.",
+  "reasonExpired": "The CNIC has expired.",
+  "reasonDuplicate": "This CNIC is already used by another account.",
+  "reasonUnderage": "You must be 18 or older to take part.",
+  "reasonOther": "The CNIC could not be verified.",
+  "homeFeatured": "Featured",
+  "homeAvailable": "Available competitions",
+  "filterOpen": "Open",
+  "filterUpcoming": "Upcoming",
+  "filterClosed": "Closed",
+  "homeEmptyOpen": "No open competitions right now.",
+  "homeEmptyUpcoming": "No upcoming competitions yet.",
+  "homeEmptyClosed": "No closed competitions yet.",
+  "loadMore": "Load more",
+  "cardParticipants": "{count} verified participants",
+  "@cardParticipants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardDates": "Opens {opens} · Closes {closes}",
+  "@cardDates": {
+    "placeholders": {
+      "opens": {
+        "type": "String"
+      },
+      "closes": {
+        "type": "String"
+      }
+    }
+  },
+  "statusOpen": "Open",
+  "statusUpcoming": "Upcoming",
+  "statusClosed": "Closed",
+  "statusResult": "Result published",
+  "statusCancelled": "Cancelled",
+  "actionParticipate": "Participate",
+  "actionParticipating": "Participating",
+  "actionFull": "Full",
+  "actionOpensOn": "Opens {date}",
+  "@actionOpensOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsPrizeValue": "Prize value",
+  "detailsOpens": "Opens",
+  "detailsCloses": "Closes",
+  "detailsParticipants": "Verified participants",
+  "detailsEligibility": "Who can take part",
+  "eligibilityVerified": "Verified members (WhatsApp number and CNIC)",
+  "eligibilityAge": "Aged {age} or over",
+  "@eligibilityAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "eligibilityOnce": "One entry per member",
+  "eligibilityFree": "Free to enter. Nothing to buy.",
+  "detailsRules": "Official rules (version {version})",
+  "@detailsRules": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsYourEntry": "Your entry",
+  "detailsReference": "Reference {reference}",
+  "@detailsReference": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsNotFound": "This competition is not available.",
+  "detailsShareCopied": "Competition name copied.",
+  "detailsShare": "Share",
+  "confirmTitle": "Join this competition?",
+  "confirmBody": "Entry is free. By joining you accept the official rules, version {version}.",
+  "@confirmBody": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmDemo": "This is a demo competition. No real prize will be awarded.",
+  "confirmAction": "Join competition",
+  "successTitle": "You're in!",
+  "successBody": "Your entry reference is {reference}. You can find it in My Games.",
+  "@successBody": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "successAction": "Done",
+  "myGamesReference": "Ref. {reference}",
+  "@myGamesReference": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "myGamesJoined": "Joined {date}",
+  "@myGamesJoined": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "resultsAnnounced": "Announced {date}",
+  "@resultsAnnounced": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "resultsWinner": "Winner",
+  "resultsDemoNote": "Demo result. No prize is awarded.",
+  "notificationsMarkAll": "Mark all as read",
+  "notificationsUnread": "Unread",
+  "profileEdit": "Edit profile",
+  "profileStatusApproved": "Approved",
+  "editTitle": "Edit profile",
+  "editChangePhoto": "Change photo",
+  "editNameLocked": "Your name is locked because it was checked against your CNIC.",
+  "editPhotoSaved": "Profile picture updated.",
+  "supportTitle": "Support and help",
+  "supportFaq": "Common questions",
+  "faqQ1": "How do competitions work?",
+  "faqA1": "Verified members can join open competitions for free. Each member can enter once. During the demo phase no real prizes are awarded.",
+  "faqQ2": "Why do you need my CNIC?",
+  "faqA2": "To make sure every member is a real, eligible person with one account. Only trained staff see your CNIC photos, and they are deleted after the review period.",
+  "faqQ3": "How are results decided?",
+  "faqA3": "Results are published by our team in the Results tab, following the official rules of each competition.",
+  "faqQ4": "How do I delete my account?",
+  "faqA4": "Go to Profile, then Delete account. You will confirm with a WhatsApp code.",
+  "supportContact": "Contact us",
+  "supportSubject": "Subject",
+  "supportMessage": "Message",
+  "supportSend": "Send",
+  "supportSent": "Message sent. We will reply here.",
+  "supportTickets": "Your requests",
+  "supportNoTickets": "No requests yet.",
+  "supportReply": "Reply",
+  "supportFieldRequired": "Please fill this in",
+  "ticketOpen": "Open",
+  "ticketWaiting": "Waiting for you",
+  "ticketResolved": "Resolved",
+  "legalPrivacyTitle": "Privacy policy",
+  "legalTermsTitle": "Terms and conditions",
+  "legalDraftNotice": "Draft. The final text will be reviewed by counsel and published before launch.",
+  "legalPrivacyBody": "What we collect: your name, WhatsApp number, profile picture, and your CNIC number (kept only as a coded reference and the last 4 digits), CNIC photos (temporarily) and the date of birth and expiry read from it.\n\nWhy: to verify that every member is a real, eligible person with one account.\n\nWho sees it: only trained verification staff can see CNIC photos, and every view is recorded. Phone numbers are masked for staff.\n\nHow long: CNIC photos are deleted 30 days after our decision. You can delete your account at any time from your profile.\n\nWe do not sell your data or share it for advertising.",
+  "legalTermsBody": "During the demo phase all competitions, participants and results are demonstration data. No real prizes are offered and no money is collected.\n\nEach verified member may enter each competition once, free of charge, and must meet the eligibility rules of that competition, including the minimum age.\n\nResults are published by our team according to each competition's official rules.\n\nWe may suspend accounts that break these terms.",
+  "deleteTitle": "Delete account",
+  "deleteIntro": "Deleting your account permanently removes:",
+  "deleteItem1": "Your profile, name and picture",
+  "deleteItem2": "Your CNIC photos and verification",
+  "deleteItem3": "Your notifications and support requests",
+  "deleteKept": "Past entries stay in competition records without your name, so published results remain accurate.",
+  "deleteConfirm": "I understand this cannot be undone",
+  "deleteSendCode": "Send code to my WhatsApp",
+  "deleteEnterCode": "Enter the code we sent to your WhatsApp to confirm.",
+  "deleteAction": "Delete my account",
+  "deleteDone": "Your account has been deleted.",
+  "maintenanceTitle": "We'll be right back",
+  "maintenanceBody": "ComeetiOnline is being updated. Please try again shortly.",
+  "updateTitle": "Update required",
+  "updateBody": "This version of the app is no longer supported. Please update ComeetiOnline from your app store to continue.",
+  "gateRetry": "Try again",
+  "tabHome": "Home",
+  "tabMyGames": "My Games",
+  "tabResults": "Results",
+  "tabProfile": "Profile",
+  "homeWelcome": "Welcome, {firstName}",
+  "@homeWelcome": {
+    "placeholders": {
+      "firstName": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNotificationsTooltip": "Notifications",
+  "homeEmptyTitle": "No competitions yet",
+  "homeEmptyBody": "Competitions will appear here once they are published.",
+  "myGamesEmptyTitle": "You have not joined any competitions",
+  "myGamesEmptyBody": "Competitions you join will appear here.",
+  "myGamesBrowse": "Browse competitions",
+  "resultsEmptyTitle": "No results yet",
+  "resultsEmptyBody": "Published results will appear here.",
+  "notificationsTitle": "Notifications",
+  "notificationsEmptyTitle": "No notifications",
+  "notificationsEmptyBody": "Updates about your account and competitions will appear here.",
+  "profileWhatsApp": "WhatsApp number",
+  "profileVerification": "Verification",
+  "profileVerified": "Verified",
+  "profileNotVerified": "Not verified",
+  "profileSupport": "Support and help",
+  "profilePrivacy": "Privacy policy",
+  "profileTerms": "Terms and conditions",
+  "profileDeleteAccount": "Delete account",
+  "profileLogout": "Log out",
+  "profileComingSoon": "Available in a later update."
+}

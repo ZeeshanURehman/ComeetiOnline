@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used to take your profile picture and photos of your CNIC for identity verification.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile picture from your photos.</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<key>NSLocationWhenInUseUsageDescription</key>
-    <string>This app needs access to your location to show nearby cash points.</string>
-    <key>NSLocationAlwaysUsageDescription</key>
-    <string>We use your location to improve map accuracy.</string>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Comeeti Online</string>
