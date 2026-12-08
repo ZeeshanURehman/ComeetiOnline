@@ -1,144 +1,275 @@
-# Zyvo — UI/UX and Flutter implementation report
+# Zyvo — Phase 2 report: frontend completion, visual refinement and QA
 
-Branch `restructure/prize-platform`, commit `d9fc08e` (8 Dec 2026).
-Preview images: [`docs/zyvo-previews/`](zyvo-previews/).
+Branch `restructure/prize-platform` (pull request not merged). Phase 2 code commit: `d220666`.
+Preview images: [`docs/zyvo-previews/`](zyvo-previews/). CI and APK status: section 9.
 
-## A. Summary
+## 1. Summary
 
-The app is rebranded to **Zyvo — "Expect Extraordinary."**. It now uses the approved light-only maroon, white and soft sage design system and the bundled Plus Jakarta Sans font. It opens with an animated 3D gift-unboxing splash.
+- Every screen has now had its own redesign, not just the shared theme.
+- The whole app runs offline on a demonstration backend, and journeys A–E pass as automated tests.
+- Real identity collection is locked off in code.
+- The test suite grew from 69 to 99 tests, all passing.
 
-These parts were redesigned:
+**References received.** Only one of the two references reached me: the Master UI/UX Storyboard. It was not attached to the chat; I found it in the Downloads folder (`a_clean_ui_concept_mockup_collage_on_a_soft_off_wh.png`). The Signature Gift Animation Storyboard was not found anywhere. The splash was refined against the master storyboard's splash frame and the written brief. Please send the animation storyboard for a frame-by-frame comparison.
 
-- onboarding;
-- sign-in, register and code entry;
-- Home, competition cards and the featured banners;
-- Results, Profile and Notifications.
+## 2. Visual gap analysis against the master storyboard
 
-These screens use the new theme but kept their earlier layouts:
+| Area | Storyboard | Before (phase 1) | Now |
+|---|---|---|---|
+| Logo | "zyvo." with a maroon full stop, maroon tagline | "zyvo" with a sage dot, grey tagline | Matches. Native splash images regenerated from the same lettering. |
+| Colour | White base, maroon actions and waves, sage as soft panels | Sage used heavily (stage disc, panels) | White base. Maroon waves and buttons. Sage only on product panels. |
+| Splash | Wordmark top, ribboned gift in an orbit ring, layered maroon waves below | Gift on a sage disc, no ring, no waves | Matches the composition. |
+| Onboarding | Left-aligned maroon title, art on soft shapes, Next pill with arrow | Centred text, art in a boxed panel | Matches. Art is headphones + phone + gift. |
+| Login | Centred wordmark, sage wave, Log in / Sign up pill toggle | Sage panel header, no toggle | Matches the layout. Fields differ on purpose (see below). |
+| Home | "Hello, name 👋", bell in a circle, sage featured banner with product in a ring, pill CTA, two-column tiles, floating nav | Welcome line, full-width list cards, flat nav | Matches. Shortcuts row left out on purpose. |
+| Details | Centred title, product on a podium, three stat tiles, pinned pill CTA, "About" | Photo box, list of facts, button at the end of the page | Matches. |
+| Buttons | Full pills | 14 px rounded rectangles | Pills everywhere. |
+| Inputs | White with a thin outline and leading icon | Grey filled | White outlined. |
+| Cards | White, soft shadow, 20 px corners | Bordered cards | Soft-shadow cards. |
+| Navigation | Floating white bar; selected tab on a blush tile; home, gamepad, trophy, person | Edge-to-edge bar | Matches. |
+| Product art | Photoreal 3D renders | Flat vector shapes | Redrawn with studio shading. **Still illustrations, not renders.** See section 6. |
 
-- competition details;
-- My Games;
-- the setup screens;
-- account status;
-- support, legal, edit profile and delete account.
+**Storyboard items not built, on purpose.** They conflict with approved requirements. Each is a product decision, not an oversight:
 
-Sign-in still uses the WhatsApp one-time code. Package IDs, signing and backend identifiers did not change.
+- Email and password fields, "Forgot password?", Google and Apple sign-in. WhatsApp code remains the only sign-in.
+- "Ends in 2d 14h" countdowns. Tiles show the closing date instead ("Closes 20 Dec").
+- "Participants 3,842" and "Winners 10". Details show the real participant count (0 or 1 in the demo). No winners figure is invented.
+- "Win the Latest Smartphone" and "Join Now" on the banner. The banner shows the prize name and "View details"; joining happens on the details page after reading the rules.
+- The shortcut row (All Games, Categories, My Games, Results). It duplicates the bottom tabs, and Categories is not an approved feature.
+- The favourite (heart) button. Not an approved feature.
 
-## B. Design system
+## 3. Signature gift animation
 
-| Token set | Where | Contents |
-|---|---|---|
-| Colours | `lib/core/theme/app_colors.dart` | Core: maroon `#8C3048`, white, sage `#DFEBE0`. Supporting: porcelain, blush, ink, inkSoft, success. Plus derived shades and the confetti pastels. |
-| Typography | `lib/core/theme/app_typography.dart` | Plus Jakarta Sans 400–800, bundled as static files under the OFL licence (`assets/fonts/OFL.txt`). |
-| Spacing, radius, shadows, durations, assets | `lib/core/theme/app_tokens.dart` | `AppSpacing`/`Spacing`, `AppRadius`, `AppShadows`, `AppDurations`, `AppAssets` |
-| Theme | `lib/core/theme/app_theme.dart` | `AppTheme.light()` only. The dark theme was removed. |
-| Shared widgets | `lib/core/widgets/` | `GiftBox` (3D renderer), `PrizeArt`, `ZyvoWordmark`/`ZyvoTagline`, `PressableScale`, `FadeSlideIn`, `FloatingY`, `Skeleton` |
+The real-time 3D renderer is kept (`lib/core/widgets/gift_box.dart`); no engine or external asset was added. Changes:
 
-## C. Splash report
+- **Box:** soft top-to-bottom shading on each face, a bright edge highlight, and a two-layer contact shadow.
+- **Ribbon and bow:** satin sheen across the ribbon; fuller bow loops with inner folds and highlights; flat notched tails that fall away as it unties.
+- **Lid:** lifts and tilts above the box, with warm light rising from inside.
+- **Around the gift:** an orbit ring, pastel paper confetti, twinkling glitter, sparkles, two mini gifts, a maroon phone and headphones.
+- **Brand area:** nothing is drawn over the wordmark or tagline. A test checks every floating object against the brand area.
 
-**Native Android splash.** The old brown/dark screen came from `values-night/styles.xml`, which used `Theme.Black`. That file was removed. The launch theme is now white with the Zyvo mark centred. Android 12+ has its own `values-v31` splash theme: white background and the mark as the icon. There is also a new adaptive launcher icon.
+Timeline (first launch, 3.0 s):
 
-**Animated splash** (`lib/features/startup/splash_screen.dart`). The gift box is a real-time 3D render, not an image or video. It uses perspective projection, shading, a hinged lid, the inside of the box, light, a floor shadow and the ribbon and bow.
+1. 0–0.5 s: wordmark glides up from where the native splash drew it; tagline and waves appear.
+2. 0.5–1.2 s: the gift turns.
+3. 1.2–1.8 s: the ribbon unties.
+4. 1.8–2.5 s: the lid lifts; light, confetti and objects appear.
+5. 2.5–3.0 s: fade and continue.
 
-| Stage | Time (full) | What happens |
-|---|---|---|
-| 1 Brand | 0–0.5 s | The native mark fades out. The wordmark, tagline and sage stage fade in, and the gift scales in. |
-| 2 Rotation | 0.5–1.2 s | The gift turns about 100° with a gentle tilt and float. |
-| 3 Unwrap | 1.2–1.8 s | The bow unties, and the ribbon slides off and fades. |
-| 4 Reveal | 1.8–2.5 s | The lid swings open with a warm glow. Then come pastel paper confetti, sparkles, two mini gifts, a phone and headphones. |
-| 5 Exit | 2.5–3.0 s | Particles fade, then the router continues. |
+**Limitations.** The gift is a shaded cuboid model with a painted bow. It is not a photoreal render with soft-body ribbon physics. The target reference for the animation was not available. Frame rate on a device is unmeasured.
 
-Behaviour:
+Evidence: `splash_frames.gif`, `splash_sheet.jpg`, `gift_states.jpg` (Flutter test-renderer frames of the real animation).
 
-- **First launch:** 3.0 s.
-- **Returning users** (onboarding seen): the same story in 1.6 s.
-- **Reduced motion:** a static final frame for 0.5 s.
-- **Tap:** skips to the end.
-- **Once per app launch.** The router keeps the splash until it finishes (`splashDoneProvider`). If the app later shows the splash route again while a session reloads, it shows a plain loader instead of replaying.
-- **No extra waiting.** The animation runs while the session is being restored, so it adds no delay before the app can continue.
-- **No suggestion of winning.** The copy and Semantics label say only "Zyvo. Expect Extraordinary. Loading."
+## 4. Startup routing and performance
 
-Frames rendered by the test renderer: `docs/zyvo-previews/splash_sheet.jpg` and `splash_frames.gif`.
-
-## D. Screens
-
-| Screen | Change |
+| Requirement | Status |
 |---|---|
-| Onboarding | Three pages: "Discover Zyvo", "Explore competitions", "How participation and results work". Each has a sage illustration panel with floating 3D art, plus maroon pill dots, Skip and Next. The last page has Create account and "I already have an account". |
-| Sign in / Register / Verify | A shared `AuthScaffold`: sage brand panel with the floating gift, large maroon title and the form. Errors appear in a soft red box. WhatsApp OTP is unchanged. |
-| Home | Header with avatar, "Welcome, {name}", the tagline and a notification bell with an unread badge. Then the demo banner and sage featured banners: prize art, value and "View details". The carousel moves only when swiped, with a page indicator. Then the filter chips, the competition cards and skeleton loading. Pull to refresh, plus empty and error states. |
-| Competition card | White card with a 16:9 photo, or illustrative prize art on sage when there is no photo. Shows the prize, value, dates and an action pill. No participant counts or urgency cues. |
-| Results | Card with a sage winner panel and the demo note. |
-| Profile | Sage header. Separate status pills for "WhatsApp number" and "Identity (CNIC)" (Verified / Pending review / Not submitted / Not verified), with the note "checked separately". In demo builds a further line says identity checks use sample data. |
-| Notifications | Rounded cards with a sage icon circle. Unread cards have a blush tint and dot. |
-| Bottom nav | Four tabs: Home, My Games, Results, Profile. White bar, blush pill for the selected tab, maroon selected colour. Notifications open from Home. |
-| State views | Empty and error views use a sage or blush icon bubble. Retry is an outlined button. |
+| Initialisation runs alongside the animation | Yes. The session is restored while the splash plays. Only preferences load before the first frame. |
+| No blocking delay | The splash is the only wait. If the session takes longer, a small progress indicator appears after 0.4 s. |
+| Returning users | 1.6 s version (tested). |
+| Tap to skip | Works. **A defect was fixed:** skipping never reported completion, which would have left the app on the splash. Now tested. |
+| Reduced motion | Still frame for 0.5 s (tested). |
+| Skipping cannot bypass sign-in | The splash only marks itself played. The router then applies every rule: onboarding, sign-in, account status (tested). |
+| Once per launch | Yes. A later visit to the splash route shows a plain loader (tested). |
+| Native and Flutter splash consistent | Both are white with the same "zyvo." wordmark, which the Flutter splash picks up in the centre. **Not verified on a device.** Android 12+ draws the mark at a slightly different size (160 dp vs 136 dp wide). |
 
-## E. Feature matrix
+## 5. Screens redesigned in this phase
 
-| Feature | Status |
+| Screen | What changed |
 |---|---|
-| Design system tokens, font, light theme | Implemented and tested (analyzer, golden, widget tests) |
-| Native Android splash (white, Android 12+) | Implemented but not tested (no device or emulator here; resources only) |
-| Launcher icon and app label "Zyvo" | Implemented but not tested on a device |
-| Animated gift splash with full, short and reduced-motion modes | Implemented and tested (widget tests run the reduced-motion path; full timeline rendered to frames) |
-| Splash plays once per launch (router gate) | Implemented and tested (`resolveRedirect` default plus app flow tests) |
-| Onboarding redesign | Implemented and tested (app flow test) |
-| Sign in / register / verify redesign, WhatsApp OTP | Implemented and tested |
-| Home redesign, featured carousel, skeletons, pull to refresh | Implemented and tested (competition flow tests). Skeletons not specifically tested. |
-| Competition details | Partially (new theme and placeholder art; layout unchanged; no shared Hero transition yet) |
-| My Games | Partially (new theme and empty state; layout unchanged) |
-| Results | Implemented and tested |
-| Profile with separate phone and identity status | Implemented and tested (screen tests). The status mapping itself is not unit-tested. |
-| Notifications | Implemented and tested |
-| Setup screens, account status, support, legal, edit profile, delete | Partially (new theme only) |
-| CNIC demo gating (sample card, no camera) | Implemented and tested (new widget test plus a number-format test) |
-| Motion: press scale, fade-in, float, carousel indicator | Implemented and tested (reduced-motion paths). Full-motion behaviour seen only in renders. |
-| Real-money, payments, wallet, winner selection | Not implemented (forbidden by the brief) |
+| Competition details | Sage hero with the prize on a podium in an orbit ring. Three stat tiles. "Your entry" card. About, eligibility and rules cards. Result panel for finished competitions. Action pinned at the bottom. |
+| Join sheet / success dialog | Prize summary, demo notice, "Join competition" / "Not now". Success shows the reference and "Done" / "View My Games". |
+| My Games | Sage summary ("1 competition joined"), entry cards with art, status, reference and date. Empty state with "Browse competitions". |
+| Setup scaffold | Three-part progress (Details, Photo, Identity) with "Step n of 3". |
+| Your details | Illustrated heading, outlined fields, terms link. |
+| Profile picture | Ringed avatar frame with camera badge. Demo-only "Use a sample picture". |
+| Identity steps | Demo notice on every step. Consent card with icon points. Read-only sample number. Sample card capture. Review card. |
+| Account status | Wordmark, haloed status illustration per state (pending, verified, rejected, suspended). Demo-only "Approve sample review". |
+| Edit Profile | Avatar frame, change-photo card, locked name with explanation. |
+| Support | Sage intro, FAQ card, contact form card, request cards with status pills. Request thread with chat bubbles and a send button. |
+| Legal | Sage header with draft notice, text in a reading card. |
+| Delete Account | Warning illustration, what is removed, what is kept, confirmation, code card, red final button, "Not now". |
+| Home | Storyboard greeting and bell, featured banner, two-column tiles, placeholder tiles while loading, floating nav. |
+| Results | Shadow cards with a sage winner panel. Opens result details. |
+| Sign in / Sign up / Code | Centred brand, sage wave, toggle, code illustration. |
+| Onboarding | Storyboard layout. |
 
-## F. Constraints check
+Also changed: empty, loading and error states. A reduced-motion defect was fixed too: the success tick was blank, and is now a still tick.
 
-- **Package and signing:** the package `com.zee.comeetionline`, the Dart package name, signing, Supabase identifiers and flavours did not change. Only the display labels changed.
-- **Identity:** no real identity collection in demo builds. `AppConfig.identityCollectionEnabled` defaults to false and turns on only with `--dart-define=ZYVO_IDENTITY_COLLECTION=true`, which needs approval. While it is off:
-  - the CNIC number is a generated `00000-…` sample (no region uses `00000`);
-  - the photos are a generated card marked "SAMPLE - NOT A REAL CNIC";
-  - the camera is never opened.
-- **Phone vs identity:** a verified phone number is not shown as verified identity. Profile lists the two separately.
-- **No new services:** no new OTP service, no client-side code checking, no secrets in app code.
-- **No made-up numbers:** the demo competitions had made-up participant counts (128, 342 and 511). They were removed. Cards show no counts. Details show only the server's real count (0 in demo).
-- **No pressure tactics:** no countdown timers, flashing or scarcity wording.
-- **No database changes:** this work touched no migrations.
+## 6. Product imagery inventory
 
-## G. Testing evidence (run locally on Windows, Flutter 3.47.9)
+All imagery is drawn in code. **None of it is studio-quality product photography or a 3D render.** Everything below is temporary and should be replaced by commissioned assets.
+
+| Asset | Where used | State |
+|---|---|---|
+| Gift box (3D model) | Splash, onboarding, My Games, fallback prize | Shaded 3D model. Temporary. |
+| Phone (maroon, camera module) | Splash, onboarding, tiles, details | Illustration with gradients and highlights. Temporary. |
+| Headphones (maroon) | Splash, onboarding, tiles | Illustration. Temporary. |
+| Smartwatch | Onboarding, tiles | Illustration. Temporary. |
+| TV, laptop | Tiles, details, results | Simpler illustrations. Temporary. Lowest quality of the set. |
+| Motorbike and any other prize | Tiles, details | **No artwork.** Falls back to the gift box. |
+| Podium, orbit ring, waves | Details, banner, splash | Decorative. Can stay. |
+| Sample CNIC card, sample avatar | Demo identity and profile | Generated and labelled as samples. Intended to stay for demos. |
+| Success tick | Join confirmation | Existing Lottie animation. |
+
+When a competition has real photos, the app shows the photos instead of the illustration.
+
+## 7. Demonstration mode and backend isolation
+
+**Audit of external dependencies.**
+
+| Feature | Production implementation | Demonstration implementation |
+|---|---|---|
+| App start | `Supabase.initialize`, only when `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are compiled in | Nothing. Preferences only. |
+| Session | `SupabaseSessionRepository` | `DemoBackend` |
+| WhatsApp code | `SupabasePhoneAuthRepository` (server hook sends the message) | `DemoBackend`. No message sent. Code is always 123456, shown on screen as "Demo build". |
+| Registration, profile picture | `SupabaseRegistrationRepository` | `DemoBackend` |
+| Identity upload | `identity-upload` function, now behind `IdentityLockedRegistrationRepository` | `DemoBackend` with sample data only |
+| Competitions, participation, My Games, results, notifications | `SupabaseCompetitionRepository` | `DemoContent` |
+| Support | `SupabaseSupportRepository` | `DemoContent` |
+| Account deletion | `SupabaseAccountRepository` | `DemoBackend` |
+| Fonts, icons, animation | Bundled | Bundled |
+
+Screens only talk to repository interfaces through Riverpod providers. `main()` swaps the implementations in one place, so real services can replace the mocks without touching the presentation layer. No backend code, migration or function changed in this phase.
+
+**Verification.**
+
+- The CI APK is built with no Supabase settings, so it never initialises Supabase.
+- Journey A runs with every HTTP connection refused and counted. The count is 0.
+
+**New in this phase.**
+
+- Demo state is saved on the device: a fictional account, its entries and its read notifications. A restart restores it.
+- After logout, signing in with the same number restores the account.
+- Deleting the account wipes it.
+
+**Demonstration login.**
+
+1. Install the dev debug APK (app name "Zyvo Dev").
+2. Quick route: on Sign in, under "Developer preview", tap **Continue as approved demo user**.
+3. Full route: Sign up with any name and any Pakistani mobile number (for example 0300 1234567). The code is **123456**.
+4. Use **Use a sample picture (demo)**, then the sample CNIC steps.
+5. On "Verification in progress", tap **Approve sample review (demo)**.
+
+No real message is sent, and nothing leaves the device.
+
+## 8. Identity document safety
+
+- `AppConfig.identityCollectionApproved` is a constant set to `false`.
+- Real collection needs three things together: that constant changed in a reviewed code change, the build flag `ZYVO_IDENTITY_COLLECTION=true`, and a production backend. The flag alone does nothing (tested for all eight combinations).
+- In the demonstration app the CNIC number is a read-only generated `00000-…` sample. The photos are generated cards marked "SAMPLE - NOT A REAL CNIC". The camera is never offered (tested).
+- In a build with a production backend, CNIC submission is refused inside the app before any network call (tested).
+- Nothing identity-related is logged.
+
+## 9. CI and APK
+
+| Commit | Run | Result |
+|---|---|---|
+| `d9fc08e` | [47995591340](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995591340) | Cancelled automatically when `dbdc525` was pushed 2 minutes later. Not a failure. |
+| `dbdc525` | [47995714636](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995714636) | **Success**, all 6 jobs: analyze/guard/test, Android build, database, functions, admin, admin end-to-end. |
+| `d220666` (phase 2) | See the final message for this run's verified status. | — |
+
+APK from run 47995714636 (phase 1 code, `dbdc525`):
+
+- Artifact: `zyvo-dev-debug-apk`, 96,713,781 bytes (about 97 MB) as stored by GitHub. The APK inside was not measured separately.
+- Inside: `app-dev-debug.apk`, build variant `devDebug`, package `com.zee.comeetionline.dev`.
+- Download: <https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995714636/artifacts/16139248243> (needs a GitHub login with access to the repository; kept 14 days).
+
+**To get the phase 2 APK:** open the pull request's Checks tab, open the run for the latest commit, scroll to Artifacts, download `zyvo-dev-debug-apk`, unzip it, and install `app-dev-debug.apk` on an Android phone (allow installing from unknown sources).
+
+The APK cannot be built on this machine (Gradle fails to start locally), so CI is the only source.
+
+## 10. Test results (local, Flutter 3.47.9)
 
 | Command | Result |
 |---|---|
-| `flutter pub get` | OK |
-| `dart format --set-exit-if-changed lib test` | OK (no changes) |
+| `dart format --set-exit-if-changed lib test` | No changes needed |
+| `dart run tool/regression_guard.dart` | No removed features found |
 | `flutter analyze --fatal-infos` | No issues found |
-| `flutter test --exclude-tags golden,preview` | 69 tests passed, including the regression guard and the 2 new CNIC demo tests |
-| `flutter test --tags golden` (light theme sheet, regenerated) | Passed |
-| `flutter test --tags preview` | Passed; wrote the screen and splash renders |
-| `flutter build apk --debug` | **Not run locally.** Gradle cannot open its loopback connection on this machine (known since earlier phases). The APK is built by CI. See H. |
+| `flutter test --exclude-tags golden,preview` | **99 passed** (69 before; 30 new) |
+| `flutter test --tags golden` | Passed (regenerated) |
+| `flutter test --tags preview` | Passed; wrote 34 screen previews, splash frames, prize and sample images |
 
-The screenshots come from Flutter's test renderer with the real fonts. They are **not device screenshots**. No device or emulator performance measurements were possible. The 60 FPS target is unverified.
+New coverage:
 
-## H. APK
+| Area | Tests |
+|---|---|
+| Journey A (first-time user, fully offline, network refused) | 1 |
+| Journey B (restart restores the account and entries) | 1 |
+| Journey C (join, confirmation, My Games, Home in sync; declining creates nothing) | 2 |
+| Journey D (results, result details, back, Home) | 1 |
+| Journey E (separate statuses, edit picture, notifications, logout, sign in again) | 1 |
+| Demo storage (restart, logout, wrong code, delete, corrupt data, non-dev builds) | 5 |
+| Identity lock (approval logic, production refusal, no camera in demo) | 3 |
+| Loading, error with Retry, missing competition | 2 |
+| Android back (code screen, CNIC steps, details) | 2 |
+| Small screen 320 × 568 and text 30% larger, every screen | 2 |
+| Splash (3.0 s, 1.6 s, skip, reduced motion, no replay, brand area clear) | 6 |
+| Startup routing (cannot bypass sign-in; three launch outcomes) | 3 |
+| Demonstration build has no backend configured | 1 |
 
-CI job "Build Android (dev, debug)" now uploads `app-dev-debug.apk` as the artifact `zyvo-dev-debug-apk`. It is kept for 14 days and can be downloaded from the workflow run on the pull request. The APK exists only if that job succeeds for commit `d9fc08e`. Check the run before relying on it.
+Existing tests already covered registration validation, wrong code, sample CNIC and photo checks.
 
-## I. Known issues and limitations
+**Defects found by the new tests and fixed:**
 
-- **Images.** The gift box, prize objects and onboarding art are drawn in code: vector and 3D renders, not professionally made assets. Prize art is picked from keywords in the prize title, and a motorbike falls back to a gift.
-- **References.** The storyboard and gift-animation reference images were never received. Everything follows the written brief.
-- **Login methods.** Email, Google and Apple sign-in from the reference design were not built, because WhatsApp OTP is the approved method. The quick-action shortcuts were skipped because they repeat the bottom nav.
-- **Untested surfaces.** The native splash and icons are untested on real Android 11 / 12+ devices.
-- **Unused images.** The old onboarding images (`assets/images/onboard*.png`) are no longer used but are still bundled.
-- **Text size.** Featured banner height grows with text size. Very large text sizes were not checked visually.
+1. Tap-to-skip left the app on the splash.
+2. A failed load showed endless placeholders instead of the error screen: the state library retried silently. Automatic retry is now off, so Retry appears at once.
+3. The success tick was blank with reduced motion.
+4. Form fields below the fold were not built until scrolled to; forms now keep every field built.
 
-## J. Needs product owner decision
+## 11. Visual evidence
 
-1. When to enable real identity collection (`ZYVO_IDENTITY_COLLECTION`), after privacy, legal and security approval.
-2. Whether to commission professional 3D prize and gift assets to replace the drawn ones.
-3. Whether to complete the remaining screen redesigns: details with a Hero transition, My Games, the setup flow and account status.
-4. Whether to remove the unused old onboarding images.
+All images are **Flutter test-renderer previews**: the real widgets and bundled font, drawn by `flutter test`. There are **no emulator screenshots and no physical device screenshots**; neither is available in this environment. The design reference is the storyboard image in your Downloads folder; it is not copied into the repository.
+
+Screen inventory (`docs/zyvo-previews/screen_NN_*.jpg`):
+
+| No. | Screen | No. | Screen |
+|---|---|---|---|
+| 01–03 | Onboarding 1–3 | 20–21 | Home (open, upcoming) |
+| 04 | Sign in | 22 | Competition details |
+| 05 | Sign up | 23 | Join sheet |
+| 06 | Enter code | 24 | Join success |
+| 07 | Your details | 25 | Details after joining |
+| 08–09 | Profile picture (empty, sample) | 26 | Result details |
+| 10 | Identity consent | 27 | My Games |
+| 11 | Sample CNIC number | 28 | Results |
+| 12 | Sample card capture | 29 | Profile |
+| 13 | Identity review | 30 | Edit profile |
+| 14 | Status: pending (demo approve) | 31–33 | Support, requests, request thread |
+| 15 | Status: rejected | 34 | Privacy policy |
+| 16 | Status: suspended | 35 | Delete account |
+| 40 | My Games (empty) | 36 | Notifications |
+
+Other files: `splash_frames.gif`, `splash_sheet.jpg`, `gift_states.jpg`, `prizes.jpg`, `sample_cnic_front.jpg`, `sample_cnic_back.jpg`, `sample_avatar.jpg`.
+
+Renderer limitations visible in the previews:
+
+- Photos and the sample images do not decode in the test renderer, so avatars and CNIC thumbnails appear empty. The sample images are exported separately.
+- The wave emoji in the Home greeting shows as a small box. On Android it uses the system emoji.
+
+## 12. Known issues and limitations
+
+- Nothing has run on an emulator or phone. Animation smoothness, the 60 FPS target, the native splash hand-over and the launcher icon are unverified on a device.
+- Product imagery is illustrative (section 6).
+- The gift animation storyboard was not received (section 1).
+- The demo backend allows sign-in only in dev-flavour builds. A staging or production build without a backend refuses sign-in by design.
+- The profile picture step still offers the camera and gallery. This is a profile photo, not an identity document; the demo also offers a sample picture.
+- Tile height leaves some empty space at normal text size, so that it does not overflow at large text sizes.
+- Old onboarding images (`assets/images/onboard*.png`) are unused but still bundled.
+
+## 13. Pending product owner decisions
+
+| # | Decision | Options | Recommendation | Technical implication | Blocks frontend? |
+|---|---|---|---|---|---|
+| 1 | When to enable real identity collection | (a) Keep locked. (b) Enable after privacy, legal and security approval. | (a) for now. | Enabling needs the code constant changed, the build flag and a production backend. | No |
+| 2 | Professional product and gift assets | (a) Keep code-drawn art. (b) Commission 3D renders or photos. (c) Commission a Lottie/Rive gift animation. | (b), plus (c) if the animation storyboard cannot be matched in code. | Assets drop into the existing art slots. A commissioned animation would replace the renderer. Licences must be clear. | No, but it limits the "premium" quality. |
+| 3 | Remaining screen redesigns | Was open after phase 1. | **Done in this phase.** | — | Closed |
+| 4 | Remove unused old onboarding images | (a) Remove. (b) Keep. | (a). | Slightly smaller APK. | No |
+| 5 | Storyboard sign-in methods (email/password, Google, Apple) | (a) Stay WhatsApp-only. (b) Add methods. | (a) unless requirements change. | (b) needs backend and provider work that is out of scope for this phase. | No |
+| 6 | Storyboard metrics and countdowns | (a) Keep dates and real counts. (b) Show countdowns and totals. | (a). It follows the "no artificial urgency, no fabricated metrics" rule. | (b) needs a rule change. | No |
+| 7 | Home shortcuts, Categories, favourites | (a) Leave out. (b) Add as new features. | (a). | (b) is new business functionality. | No |
+| 8 | Wave emoji in the greeting | (a) Keep. (b) Remove. | (a). | Uses the phone's emoji font. | No |
+
+## 14. Acceptance gate
+
+The pull request has not been merged and no backend work was started. Acceptance waits on your review of the installed APK on a device.
