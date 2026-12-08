@@ -72,82 +72,69 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       color: Theme.of(context).colorScheme.primary,
       decoration: TextDecoration.underline,
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.registerTitle)),
-      body: SafeArea(
-        child: Form(
-          key: _form,
-          child: ListView(
-            padding: const EdgeInsets.all(Spacing.screen),
-            children: [
-              Text(
-                l10n.registerIntro,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: Spacing.xl),
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.name],
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.nameLabel,
-                  prefixIcon: const Icon(Icons.person_outline),
-                ),
-                validator: (v) => validateFullName(v, l10n),
-              ),
-              const SizedBox(height: Spacing.l),
-              PhoneField(controller: _phone),
-              const SizedBox(height: Spacing.l),
-              CheckRow(
-                value: _adult,
-                onChanged: (v) => setState(() => _adult = v),
-                label: Text(l10n.ageConfirm),
-                errorText: _showCheckErrors && !_adult
-                    ? l10n.ageRequired
-                    : null,
-              ),
-              CheckRow(
-                value: _terms,
-                onChanged: (v) => setState(() => _terms = v),
-                label: Text.rich(
-                  TextSpan(
-                    text: '${l10n.termsAccept} ',
-                    children: [
-                      TextSpan(
-                        text: l10n.termsRead,
-                        style: linkStyle,
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () => showTermsSheet(context),
-                      ),
-                    ],
-                  ),
-                ),
-                errorText: _showCheckErrors && !_terms
-                    ? l10n.termsRequired
-                    : null,
-              ),
-              FormErrorText(flow.request != null ? flow.error : null),
-              const SizedBox(height: Spacing.xl),
-              FilledButton(
-                onPressed: flow.busy ? null : _submit,
-                child: flow.busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(l10n.sendCode),
-              ),
-              const SizedBox(height: Spacing.s),
-              TextButton(
-                onPressed: () => context.go(AppRoutes.signIn),
-                child: Text(l10n.registerHaveAccount),
-              ),
-              const SizedBox(height: Spacing.xl),
-              const DevPreviewCard(),
-            ],
+    return Form(
+      key: _form,
+      child: AuthScaffold(
+        title: l10n.registerTitle,
+        intro: l10n.registerIntro,
+        children: [
+          TextFormField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.name],
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: l10n.nameLabel,
+              prefixIcon: const Icon(Icons.person_outline),
+            ),
+            validator: (v) => validateFullName(v, l10n),
           ),
-        ),
+          const SizedBox(height: Spacing.l),
+          PhoneField(controller: _phone),
+          const SizedBox(height: Spacing.l),
+          CheckRow(
+            value: _adult,
+            onChanged: (v) => setState(() => _adult = v),
+            label: Text(l10n.ageConfirm),
+            errorText: _showCheckErrors && !_adult ? l10n.ageRequired : null,
+          ),
+          CheckRow(
+            value: _terms,
+            onChanged: (v) => setState(() => _terms = v),
+            label: Text.rich(
+              TextSpan(
+                text: '${l10n.termsAccept} ',
+                children: [
+                  TextSpan(
+                    text: l10n.termsRead,
+                    style: linkStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () => showTermsSheet(context),
+                  ),
+                ],
+              ),
+            ),
+            errorText: _showCheckErrors && !_terms ? l10n.termsRequired : null,
+          ),
+          FormErrorText(flow.request != null ? flow.error : null),
+          const SizedBox(height: Spacing.xl),
+          FilledButton(
+            onPressed: flow.busy ? null : _submit,
+            child: flow.busy
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.sendCode),
+          ),
+          const SizedBox(height: Spacing.s),
+          TextButton(
+            onPressed: () => context.go(AppRoutes.signIn),
+            child: Text(l10n.registerHaveAccount),
+          ),
+          const SizedBox(height: Spacing.xl),
+          const DevPreviewCard(),
+        ],
       ),
     );
   }

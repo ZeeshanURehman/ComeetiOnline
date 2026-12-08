@@ -45,7 +45,11 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.outline),
+            _IconBubble(
+              icon: icon,
+              background: ZyvoColors.sage,
+              color: ZyvoColors.maroon,
+            ),
             const SizedBox(height: Spacing.l),
             Text(
               title,
@@ -88,7 +92,11 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 56, color: theme.colorScheme.error),
+            const _IconBubble(
+              icon: Icons.cloud_off_outlined,
+              background: ZyvoColors.blush,
+              color: ZyvoColors.maroon,
+            ),
             const SizedBox(height: Spacing.l),
             Text(
               message ?? l10n.commonGenericError,
@@ -96,12 +104,37 @@ class ErrorView extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Spacing.xl),
-            FilledButton.tonal(
+            OutlinedButton.icon(
               onPressed: onRetry,
-              child: Text(l10n.commonRetry),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.commonRetry),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _IconBubble extends StatelessWidget {
+  const _IconBubble({
+    required this.icon,
+    required this.background,
+    required this.color,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+        child: Icon(icon, size: 40, color: color),
       ),
     );
   }

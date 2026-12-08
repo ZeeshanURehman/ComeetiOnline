@@ -24,11 +24,11 @@ class _ThemeSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Display 28', style: theme.textTheme.headlineSmall),
-          Text('Title 20', style: theme.textTheme.titleLarge),
-          Text('Body 16', style: theme.textTheme.bodyLarge),
-          Text('Label 14', style: theme.textTheme.labelLarge),
-          Text('Caption 12', style: theme.textTheme.bodySmall),
+          Text('Display', style: theme.textTheme.headlineSmall),
+          Text('Title', style: theme.textTheme.titleLarge),
+          Text('Body', style: theme.textTheme.bodyLarge),
+          Text('Label', style: theme.textTheme.labelLarge),
+          Text('Caption', style: theme.textTheme.bodySmall),
           const SizedBox(height: Spacing.m),
           FilledButton(onPressed: () {}, child: const Text('Filled')),
           const SizedBox(height: Spacing.s),
@@ -61,10 +61,8 @@ class _ThemeSheet extends StatelessWidget {
 }
 
 void main() {
-  for (final (name, theme) in [
-    ('light', AppTheme.light()),
-    ('dark', AppTheme.dark()),
-  ]) {
+  // Zyvo is light only.
+  for (final (name, theme) in [('light', AppTheme.light())]) {
     testWidgets('theme sheet ($name)', (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;

@@ -9,7 +9,6 @@ class DemoModeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       child: Container(
@@ -19,19 +18,29 @@ class DemoModeBanner extends StatelessWidget {
           vertical: Spacing.m,
         ),
         decoration: BoxDecoration(
-          color: scheme.tertiaryContainer,
-          borderRadius: BorderRadius.circular(12),
+          color: ZyvoColors.sage,
+          borderRadius: AppRadius.card,
         ),
         child: Row(
           children: [
-            Icon(Icons.info_outline, color: scheme.onTertiaryContainer),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: ZyvoColors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.info_outline,
+                size: 18,
+                color: ZyvoColors.maroon,
+              ),
+            ),
             const SizedBox(width: Spacing.m),
             Expanded(
               child: Text(
                 AppLocalizations.of(context).commonDemoBanner,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onTertiaryContainer,
-                ),
+                style: AppTypography.support.copyWith(color: ZyvoColors.ink),
               ),
             ),
           ],
@@ -47,17 +56,17 @@ class DemoBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.s, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.tertiary,
-        borderRadius: BorderRadius.circular(6),
+        color: ZyvoColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: ZyvoColors.sageDeep),
       ),
       child: Text(
         AppLocalizations.of(context).commonDemoBadge,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: scheme.onTertiary,
+        style: AppTypography.caption.copyWith(
+          color: ZyvoColors.ink,
           fontWeight: FontWeight.w700,
         ),
       ),

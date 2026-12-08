@@ -69,7 +69,8 @@ List<String> setupRoutesFor(Session s) {
   }
 }
 
-/// Decides where the app may be, given the session and onboarding state.
+/// Decides where the app may be, given the session, onboarding and launch
+/// animation state.
 ///
 /// Returns the location to go to, or `null` to stay. This only chooses a
 /// screen: the server's RLS and functions are the real gate, so reaching a
@@ -78,8 +79,12 @@ String? resolveRedirect({
   required AsyncValue<Session?> session,
   required bool onboardingSeen,
   required String location,
+  bool splashDone = true,
 }) {
   String? goTo(String target) => location == target ? null : target;
+
+  // The launch animation plays once, while the session is restored.
+  if (!splashDone) return goTo(AppRoutes.splash);
 
   // Still restoring the saved session.
   if (session.isLoading && !session.hasValue) return goTo(AppRoutes.splash);

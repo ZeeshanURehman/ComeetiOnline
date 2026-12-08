@@ -40,6 +40,7 @@ class ResultsScreen extends ConsumerWidget {
               final r = results[i];
               return Card(
                 margin: EdgeInsets.zero,
+                elevation: 0,
                 child: InkWell(
                   onTap: () => context.push('/competitions/${r.competitionId}'),
                   child: Padding(
@@ -52,7 +53,8 @@ class ResultsScreen extends ConsumerWidget {
                             PrizeImage(
                               path: r.imagePath,
                               altText: r.prizeTitle,
-                              radius: 12,
+                              prizeTitle: r.prizeTitle,
+                              radius: AppRadius.m,
                             ),
                             if (r.isDemo)
                               const Positioned(
@@ -63,36 +65,52 @@ class ResultsScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: Spacing.m),
-                        Text(r.prizeTitle, style: theme.textTheme.titleMedium),
-                        Text(r.title, style: theme.textTheme.bodyMedium),
+                        Text(r.prizeTitle, style: AppTypography.cardTitle),
+                        Text(r.title, style: AppTypography.support),
                         PrizeValue(r.prizeValuePkr),
                         Text(
                           l10n.resultsAnnounced(formatPktDate(r.announcedAt)),
                           style: theme.textTheme.bodySmall,
                         ),
-                        const Divider(height: Spacing.xl),
-                        for (final w in r.winners)
-                          Row(
+                        const SizedBox(height: Spacing.m),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(Spacing.m),
+                          decoration: BoxDecoration(
+                            color: ZyvoColors.sage,
+                            borderRadius: BorderRadius.circular(AppRadius.m),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.emoji_events),
-                              const SizedBox(width: Spacing.s),
-                              Expanded(
-                                child: Text(
-                                  '${l10n.resultsWinner}: ${w.displayName}, ${w.city}',
-                                  style: theme.textTheme.titleMedium,
+                              for (final w in r.winners)
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.emoji_events_outlined,
+                                      color: ZyvoColors.maroon,
+                                    ),
+                                    const SizedBox(width: Spacing.s),
+                                    Expanded(
+                                      child: Text(
+                                        '${l10n.resultsWinner}: ${w.displayName}, ${w.city}',
+                                        style: AppTypography.bodyStrong,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
+                              if (r.isDemo) ...[
+                                const SizedBox(height: Spacing.xs),
+                                Text(
+                                  l10n.resultsDemoNote,
+                                  style: AppTypography.caption.copyWith(
+                                    color: ZyvoColors.ink,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
-                        if (r.isDemo) ...[
-                          const SizedBox(height: Spacing.s),
-                          Text(
-                            l10n.resultsDemoNote,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.tertiary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ],
                     ),
                   ),

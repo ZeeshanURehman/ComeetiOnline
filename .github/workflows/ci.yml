@@ -42,7 +42,7 @@ jobs:
       # Golden files are rendered on the developer's machine and differ
       # slightly between platforms, so CI skips the "golden" tag.
       - name: Tests
-        run: flutter test --exclude-tags golden
+        run: flutter test --exclude-tags golden,preview
 
   build-android:
     name: Build Android (dev, debug)
@@ -74,6 +74,14 @@ jobs:
             grep -E '^(e: |error: |ERROR: )|Execution failed for task' build.log | head -20 | sed 's/^/::error title=Build::/'
             exit 1
           fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyvo-dev-debug-apk
+          path: build/app/outputs/flutter-apk/app-dev-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
   database:
     name: Database (migrations, pgTAP security tests)

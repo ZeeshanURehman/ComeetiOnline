@@ -33,9 +33,7 @@ class CompetitionDetailsScreen extends ConsumerWidget {
               tooltip: l10n.detailsShare,
               icon: const Icon(Icons.share_outlined),
               onPressed: () {
-                Clipboard.setData(
-                  ClipboardData(text: '${c.title} on ComeetiOnline'),
-                );
+                Clipboard.setData(ClipboardData(text: '${c.title} on Zyvo'));
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(l10n.detailsShareCopied)),
                 );
@@ -91,13 +89,18 @@ class _Details extends ConsumerWidget {
               ? PrizeImage(
                   path: c.images.firstOrNull?.path,
                   altText: c.images.firstOrNull?.altText ?? c.prizeTitle,
+                  prizeTitle: c.prizeTitle,
                 )
               : PageView(
                   children: [
                     for (final img in c.images)
                       Padding(
                         padding: const EdgeInsets.only(right: Spacing.s),
-                        child: PrizeImage(path: img.path, altText: img.altText),
+                        child: PrizeImage(
+                          path: img.path,
+                          altText: img.altText,
+                          prizeTitle: c.prizeTitle,
+                        ),
                       ),
                   ],
                 ),

@@ -15,7 +15,8 @@ class ComeetiApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      // Zyvo is light only (approved design).
+      themeMode: ThemeMode.light,
       // material_ui's own delegates (Material, Cupertino and widgets).
       localizationsDelegates: const [
         AppLocalizations.delegate,

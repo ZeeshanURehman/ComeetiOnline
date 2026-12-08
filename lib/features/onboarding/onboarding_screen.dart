@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/storage/preferences.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/gift_box.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/prize_art.dart';
+import '../../core/widgets/zyvo_brand.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// Three short pages, shown once per device.
@@ -19,12 +23,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _images = [
-    'assets/images/onboard1.png',
-    'assets/images/onboard2.png',
-    'assets/images/onboard3.png',
-  ];
-
   @override
   void dispose() {
     _controller.dispose();
@@ -36,39 +34,55 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (mounted) context.go(route);
   }
 
-  void _next() => _controller.nextPage(
-    duration: MediaQuery.of(context).disableAnimations
-        ? Duration.zero
-        : const Duration(milliseconds: 300),
-    curve: Curves.easeOut,
-  );
+  void _goTo(int page) {
+    if (reduceMotion(context)) {
+      _controller.jumpToPage(page);
+    } else {
+      _controller.animateToPage(
+        page,
+        duration: AppDurations.medium,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final pages = [
-      (l10n.onboardingTitle1, l10n.onboardingBody1),
-      (l10n.onboardingTitle2, l10n.onboardingBody2),
-      (l10n.onboardingTitle3, l10n.onboardingBody3),
+      (l10n.onboardingTitle1, l10n.onboardingBody1, const _DiscoverArt()),
+      (l10n.onboardingTitle2, l10n.onboardingBody2, const _ExploreArt()),
+      (l10n.onboardingTitle3, l10n.onboardingBody3, const _ResultsArt()),
     ];
     final isLast = _page == pages.length - 1;
 
     return Scaffold(
+      backgroundColor: ZyvoColors.white,
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Visibility(
-                visible: !isLast,
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                child: TextButton(
-                  onPressed: () => _controller.jumpToPage(pages.length - 1),
-                  child: Text(l10n.onboardingSkip),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.screen,
+                Spacing.s,
+                Spacing.s,
+                0,
+              ),
+              child: Row(
+                children: [
+                  const ZyvoWordmark(size: 26),
+                  const Spacer(),
+                  Visibility(
+                    visible: !isLast,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: TextButton(
+                      onPressed: () => _goTo(pages.length - 1),
+                      child: Text(l10n.onboardingSkip),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -77,37 +91,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 itemCount: pages.length,
                 onPageChanged: (page) => setState(() => _page = page),
                 itemBuilder: (context, index) {
-                  final (title, body) = pages[index];
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
-                    child: Column(
-                      children: [
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 320),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(24),
-                            child: Image.asset(
-                              _images[index],
-                              fit: BoxFit.contain,
-                              excludeFromSemantics: true,
+                  final (title, body, art) = pages[index];
+                  return LayoutBuilder(
+                    builder: (context, c) => SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.screen,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: c.maxHeight),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(height: Spacing.l),
+                            ExcludeSemantics(
+                              child: AspectRatio(aspectRatio: 1.05, child: art),
                             ),
-                          ),
+                            const SizedBox(height: Spacing.xxl),
+                            Text(
+                              title,
+                              style: AppTypography.display.copyWith(
+                                fontSize: 28,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: Spacing.m),
+                            Text(
+                              body,
+                              style: AppTypography.body.copyWith(
+                                color: ZyvoColors.inkSoft,
+                                height: 1.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: Spacing.l),
+                          ],
                         ),
-                        const SizedBox(height: Spacing.xxl),
-                        Text(
-                          title,
-                          style: theme.textTheme.headlineSmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: Spacing.m),
-                        Text(
-                          body,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },
@@ -115,7 +134,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             _PageDots(count: pages.length, current: _page),
             Padding(
-              padding: const EdgeInsets.all(Spacing.xl),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.screen,
+                Spacing.xl,
+                Spacing.screen,
+                Spacing.l,
+              ),
               child: isLast
                   ? Column(
                       children: [
@@ -131,13 +155,178 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ],
                     )
                   : FilledButton(
-                      onPressed: _next,
+                      onPressed: () => _goTo(_page + 1),
                       child: Text(l10n.onboardingNext),
                     ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Rounded sage panel the onboarding illustrations sit on.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          children: [
+            Positioned(
+              right: -c.maxWidth * 0.15,
+              top: -c.maxWidth * 0.15,
+              child: Container(
+                width: c.maxWidth * 0.55,
+                height: c.maxWidth * 0.55,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ZyvoColors.white.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Places [child] at a fractional position of the panel, sized by width.
+class _At extends StatelessWidget {
+  const _At(this.x, this.y, this.size, this.child, {this.phase = 0});
+
+  final double x, y, size, phase;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment(x, y),
+      child: FractionallySizedBox(
+        widthFactor: size,
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: FloatingY(
+            phase: phase,
+            child: FittedBox(
+              child: SizedBox.square(dimension: 200, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiscoverArt extends StatelessWidget {
+  const _DiscoverArt();
+
+  @override
+  Widget build(BuildContext context) => const _Panel(
+    children: [
+      _At(0, 0.25, 0.78, GiftBox(size: 200, yaw: -0.5)),
+      _At(-0.78, -0.62, 0.22, GiftBox(size: 200, yaw: -0.9), phase: 0.3),
+      _At(0.8, -0.45, 0.18, GiftBox(size: 200, yaw: -0.2), phase: 0.6),
+    ],
+  );
+}
+
+class _ExploreArt extends StatelessWidget {
+  const _ExploreArt();
+
+  @override
+  Widget build(BuildContext context) => _Panel(
+    children: [
+      for (final (x, y, kind, phase) in const [
+        (-0.5, -0.45, PrizeKind.phone, 0.0),
+        (0.5, -0.45, PrizeKind.headphones, 0.25),
+        (-0.5, 0.55, PrizeKind.watch, 0.5),
+        (0.5, 0.55, PrizeKind.tv, 0.75),
+      ])
+        _At(
+          x,
+          y,
+          0.42,
+          _ArtCard(child: PrizeArt(kind: kind, size: 150)),
+          phase: phase,
+        ),
+    ],
+  );
+}
+
+class _ResultsArt extends StatelessWidget {
+  const _ResultsArt();
+
+  @override
+  Widget build(BuildContext context) => const _Panel(
+    children: [
+      _At(
+        0,
+        0.3,
+        0.7,
+        GiftBox(
+          size: 200,
+          yaw: -0.3,
+          ribbon: 0,
+          bow: 0,
+          lidAngle: 1.75,
+          lidLift: 0.03,
+          glow: 0.9,
+        ),
+      ),
+      _At(0.62, -0.55, 0.3, _CheckBadge(), phase: 0.4),
+    ],
+  );
+}
+
+class _ArtCard extends StatelessWidget {
+  const _ArtCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: ZyvoColors.white,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: AppShadows.card,
+      ),
+      child: Center(child: child),
+    );
+  }
+}
+
+class _CheckBadge extends StatelessWidget {
+  const _CheckBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(30),
+      decoration: const BoxDecoration(
+        color: ZyvoColors.white,
+        shape: BoxShape.circle,
+        boxShadow: AppShadows.raised,
+      ),
+      child: const Icon(Icons.verified, color: ZyvoColors.maroon, size: 90),
     );
   }
 }
@@ -150,20 +339,20 @@ class _PageDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ExcludeSemantics(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: List.generate(count, (i) {
           final active = i == current;
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: AppDurations.medium,
+            curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-            width: active ? 24 : 8,
+            width: active ? 26 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active ? scheme.primary : scheme.outlineVariant,
-              borderRadius: BorderRadius.circular(4),
+              color: active ? ZyvoColors.maroon : ZyvoColors.sageDeep,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           );
         }),

@@ -99,57 +99,54 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
         ? 0
         : flow.resendAt!.difference(clock.now()).inSeconds.clamp(0, 600);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.verifyTitle)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(Spacing.screen),
-          children: [
-            Text(
-              l10n.verifyBody(maskPakistaniPhone(request.phone)),
-              style: theme.textTheme.bodyLarge,
-            ),
-            if (ref.watch(usingDemoBackendProvider)) ...[
-              const SizedBox(height: Spacing.s),
-              Text(
-                l10n.verifyDemoHint,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.tertiary,
-                ),
-              ),
-            ],
-            const SizedBox(height: Spacing.xl),
-            OtpInput(
-              controller: _code,
-              label: l10n.verifyCodeLabel,
-              enabled: !flow.busy,
-              onCompleted: _verify,
-            ),
-            FormErrorText(flow.error),
-            const SizedBox(height: Spacing.l),
-            if (flow.busy)
-              Center(
-                child: Semantics(
-                  label: l10n.verifyChecking,
-                  child: const CircularProgressIndicator(),
-                ),
-              ),
-            const SizedBox(height: Spacing.l),
-            TextButton(
-              onPressed: secondsLeft > 0 || flow.busy ? null : _resend,
-              child: Text(
-                secondsLeft > 0
-                    ? l10n.verifyResendIn(secondsLeft)
-                    : l10n.verifyResend,
-              ),
-            ),
-            TextButton(
-              onPressed: flow.busy ? null : () => context.pop(),
-              child: Text(l10n.verifyChangeNumber),
-            ),
-          ],
-        ),
+    return AuthScaffold(
+      title: l10n.verifyTitle,
+      intro: l10n.verifyBody(maskPakistaniPhone(request.phone)),
+      art: const Icon(
+        Icons.mark_chat_read_outlined,
+        size: 72,
+        color: ZyvoColors.maroon,
       ),
+      children: [
+        if (ref.watch(usingDemoBackendProvider)) ...[
+          const SizedBox(height: Spacing.s),
+          Text(
+            l10n.verifyDemoHint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.tertiary,
+            ),
+          ),
+        ],
+        const SizedBox(height: Spacing.xl),
+        OtpInput(
+          controller: _code,
+          label: l10n.verifyCodeLabel,
+          enabled: !flow.busy,
+          onCompleted: _verify,
+        ),
+        FormErrorText(flow.error),
+        const SizedBox(height: Spacing.l),
+        if (flow.busy)
+          Center(
+            child: Semantics(
+              label: l10n.verifyChecking,
+              child: const CircularProgressIndicator(),
+            ),
+          ),
+        const SizedBox(height: Spacing.l),
+        TextButton(
+          onPressed: secondsLeft > 0 || flow.busy ? null : _resend,
+          child: Text(
+            secondsLeft > 0
+                ? l10n.verifyResendIn(secondsLeft)
+                : l10n.verifyResend,
+          ),
+        ),
+        TextButton(
+          onPressed: flow.busy ? null : () => context.pop(),
+          child: Text(l10n.verifyChangeNumber),
+        ),
+      ],
     );
   }
 }

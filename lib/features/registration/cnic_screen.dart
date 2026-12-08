@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/images/photo_picker.dart';
 import '../../core/images/photo_processing.dart';
@@ -11,6 +12,7 @@ import '../../data/session/session_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_widgets.dart';
 import 'cnic_input.dart';
+import 'sample_cnic.dart';
 import 'setup_scaffold.dart';
 
 /// Registration step 3: consent, CNIC number, front and back photos, review.
@@ -43,6 +45,29 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
     _step = step;
     _error = null;
   });
+
+  /// False until real identity collection is approved: sample data only.
+  bool get _collect => ref.read(appConfigProvider).identityCollectionEnabled;
+
+  void _toNumber() {
+    if (!_collect && _number.text.isEmpty) {
+      _number.text = ref.read(sampleCnicProvider).number();
+    }
+    _go(_Step.number);
+  }
+
+  Future<void> _useSample(bool front) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final photo = await ref.read(sampleCnicProvider).photo(front: front);
+      if (mounted) setState(() => front ? _front = photo : _back = photo);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   void _previous() => _go(_Step.values[_step.index - 1]);
 
@@ -146,7 +171,7 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
         ),
         const SizedBox(height: Spacing.xl),
         FilledButton(
-          onPressed: _consent ? () => _go(_Step.number) : null,
+          onPressed: _consent ? _toNumber : null,
           child: Text(l10n.commonContinue),
         ),
       ],
@@ -159,6 +184,7 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
       child: ListView(
         padding: const EdgeInsets.all(Spacing.screen),
         children: [
+          if (!_collect) _DemoNotice(l10n.cnicDemoNotice),
           Text(
             l10n.cnicNumberTitle,
             style: Theme.of(context).textTheme.titleLarge,
@@ -166,13 +192,15 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
           const SizedBox(height: Spacing.l),
           TextFormField(
             controller: _number,
-            autofocus: true,
+            autofocus: _collect,
+            readOnly: !_collect,
             keyboardType: TextInputType.number,
             inputFormatters: const [CnicInputFormatter()],
             decoration: InputDecoration(
               labelText: l10n.cnicNumberLabel,
               hintText: l10n.cnicNumberHint,
               prefixIcon: const Icon(Icons.badge_outlined),
+              helperText: _collect ? null : l10n.cnicDemoNumberHelp,
             ),
             validator: (v) =>
                 cnicDigits(v ?? '') == null ? l10n.cnicNumberInvalid : null,
@@ -198,6 +226,7 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
     return ListView(
       padding: const EdgeInsets.all(Spacing.screen),
       children: [
+        if (!_collect) _DemoNotice(l10n.cnicDemoNotice),
         Text(
           front ? l10n.cnicFrontTitle : l10n.cnicBackTitle,
           style: theme.textTheme.titleLarge,
@@ -226,13 +255,21 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
                 ),
         ),
         const SizedBox(height: Spacing.l),
-        if (photo == null)
+        if (photo == null && _collect)
           Text(l10n.cnicTips, style: theme.textTheme.bodyMedium)
+        else if (photo == null)
+          const SizedBox.shrink()
         else
           _PhotoCheck(issues: issues),
         FormErrorText(_error),
         const SizedBox(height: Spacing.xl),
-        if (photo == null)
+        if (photo == null && !_collect)
+          FilledButton.icon(
+            onPressed: _busy ? null : () => _useSample(front),
+            icon: const Icon(Icons.badge_outlined),
+            label: Text(l10n.cnicDemoUseSample),
+          )
+        else if (photo == null)
           FilledButton.icon(
             onPressed: _busy ? null : () => _capture(front),
             icon: const Icon(Icons.photo_camera_outlined),
@@ -241,10 +278,11 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
         else if (issues.isEmpty) ...[
           FilledButton(onPressed: accept, child: Text(l10n.cnicUsePhoto)),
           const SizedBox(height: Spacing.s),
-          OutlinedButton(
-            onPressed: _busy ? null : () => _capture(front),
-            child: Text(l10n.cnicRetake),
-          ),
+          if (_collect)
+            OutlinedButton(
+              onPressed: _busy ? null : () => _capture(front),
+              child: Text(l10n.cnicRetake),
+            ),
         ] else ...[
           FilledButton(
             onPressed: _busy ? null : () => _capture(front),
@@ -329,6 +367,38 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
   }
 }
 
+/// Sage notice that identity checks run on sample data only.
+class _DemoNotice extends StatelessWidget {
+  const _DemoNotice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: Spacing.l),
+      padding: const EdgeInsets.all(Spacing.m),
+      decoration: BoxDecoration(
+        color: ZyvoColors.sage,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.shield_outlined, color: ZyvoColors.maroon),
+          const SizedBox(width: Spacing.m),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.support.copyWith(color: ZyvoColors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Card-shaped frame (ID-1 proportions, 85.6 x 54 mm) with corner marks.
 class CardGuideFrame extends StatelessWidget {
   const CardGuideFrame({super.key, required this.child});
@@ -337,14 +407,13 @@ class CardGuideFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AspectRatio(
       aspectRatio: 85.6 / 54,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
+          color: ZyvoColors.porcelain,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: scheme.primary, width: 2),
+          border: Border.all(color: ZyvoColors.maroon, width: 2),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),

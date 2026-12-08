@@ -29,10 +29,11 @@ import 'shell/app_shell.dart';
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Re-run redirects whenever the session or onboarding flag changes.
+  // Re-run redirects whenever the session, onboarding or splash state changes.
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionControllerProvider, (_, _) => refresh.value++);
   ref.listen(onboardingSeenProvider, (_, _) => refresh.value++);
+  ref.listen(splashDoneProvider, (_, _) => refresh.value++);
 
   final router = GoRouter(
     navigatorKey: _rootKey,
@@ -42,6 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       session: ref.read(sessionControllerProvider),
       onboardingSeen: ref.read(onboardingSeenProvider),
       location: state.matchedLocation,
+      splashDone: ref.read(splashDoneProvider),
     ),
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),

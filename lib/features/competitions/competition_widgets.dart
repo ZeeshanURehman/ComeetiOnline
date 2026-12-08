@@ -3,21 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../core/format/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/demo_banner.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/prize_art.dart';
 import '../../data/competitions/competition_models.dart';
 import '../../data/competitions/competition_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// 16:9 prize photo with a branded placeholder while loading or when absent.
+/// 16:9 prize photo. While loading, or without a photo, it shows an
+/// illustrative prize on sage (never presented as the actual product).
 class PrizeImage extends ConsumerWidget {
   const PrizeImage({
     super.key,
     this.path,
     this.altText = '',
-    this.radius = 16,
+    this.radius = AppRadius.m,
     this.expand = false,
+    this.prizeTitle = '',
   });
 
   final String? path;
@@ -27,19 +32,28 @@ class PrizeImage extends ConsumerWidget {
   /// Fill the given space (featured carousel) instead of a fixed 16:9 box.
   final bool expand;
 
+  /// Picks the illustration shown when there is no photo.
+  final String prizeTitle;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = ref.watch(competitionRepositoryProvider).imageUrl(path);
-    const placeholder = DecoratedBox(
-      decoration: BoxDecoration(
+    final placeholder = DecoratedBox(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [BrandColors.navyLight, BrandColors.navy],
+          colors: [ZyvoColors.sage, ZyvoColors.porcelain],
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
         ),
       ),
       child: Center(
-        child: Icon(Icons.emoji_events, size: 56, color: Colors.white54),
+        child: FractionallySizedBox(
+          heightFactor: 0.72,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: FittedBox(child: PrizeArt(kind: prizeKindFor(prizeTitle))),
+          ),
+        ),
       ),
     );
     final Widget image = url == null
@@ -70,43 +84,41 @@ class CompetitionStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final (label, bg, fg) = switch (status) {
       CompetitionStatus.open => (
         l10n.statusOpen,
-        scheme.primary,
-        scheme.onPrimary,
+        ZyvoColors.maroon,
+        ZyvoColors.white,
       ),
       CompetitionStatus.scheduled => (
         l10n.statusUpcoming,
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
+        ZyvoColors.blush,
+        ZyvoColors.maroonDeep,
       ),
       CompetitionStatus.resultsPublished => (
         l10n.statusResult,
-        scheme.tertiaryContainer,
-        scheme.onTertiaryContainer,
+        ZyvoColors.white,
+        ZyvoColors.success,
       ),
       CompetitionStatus.cancelled => (
         l10n.statusCancelled,
-        scheme.errorContainer,
-        scheme.onErrorContainer,
+        ZyvoColors.errorSoft,
+        ZyvoColors.error,
       ),
-      _ => (
-        l10n.statusClosed,
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
-      ),
+      _ => (l10n.statusClosed, ZyvoColors.white, ZyvoColors.inkSoft),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.s, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: bg == ZyvoColors.white
+            ? Border.all(color: ZyvoColors.line)
+            : null,
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        style: AppTypography.caption.copyWith(
           color: fg,
           fontWeight: FontWeight.w700,
         ),
@@ -115,7 +127,7 @@ class CompetitionStatusChip extends StatelessWidget {
   }
 }
 
-/// Prize value in the gold accent, as the largest number on a card.
+/// Prize value in signature maroon, the largest number on a card.
 class PrizeValue extends StatelessWidget {
   const PrizeValue(this.amount, {super.key, this.large = false});
 
@@ -148,125 +160,176 @@ String participationLabel(AppLocalizations l10n, Competition c, DateTime now) {
   return l10n.statusClosed;
 }
 
-/// Competition card for Home: image, prize, value, participants, dates.
+/// Competition card for Home: illustration or photo, prize, value, dates
+/// and what the user can do. No participant counts or urgency cues here.
 class CompetitionCard extends StatelessWidget {
-  const CompetitionCard({
-    super.key,
-    required this.competition,
-    this.compact = false,
-  });
+  const CompetitionCard({super.key, required this.competition});
 
   final Competition competition;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final c = competition;
     final now = clock.now().toUtc();
     final image = c.images.isEmpty ? null : c.images.first;
+    void open() => context.push(AppRoutes.competition(c.id));
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => context.push('/competitions/${c.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // In the carousel (fixed height) the photo takes the space
-              // left over, so the text never overflows.
-              (compact ? Expanded.new : _Natural.new)(
-                child: Stack(
-                  children: [
-                    PrizeImage(
-                      path: image?.path,
-                      altText: image?.altText ?? c.prizeTitle,
-                      radius: 12,
-                      expand: compact,
-                    ),
-                    if (c.isDemo)
-                      const Positioned(
-                        top: Spacing.s,
-                        left: Spacing.s,
-                        child: DemoBadge(),
-                      ),
-                    Positioned(
-                      top: Spacing.s,
-                      right: Spacing.s,
-                      child: CompetitionStatusChip(status: c.status),
-                    ),
-                  ],
+    return PressableScale(
+      onTap: open,
+      child: Container(
+        decoration: BoxDecoration(
+          color: ZyvoColors.white,
+          borderRadius: AppRadius.card,
+          boxShadow: AppShadows.card,
+        ),
+        padding: const EdgeInsets.all(Spacing.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                PrizeImage(
+                  path: image?.path,
+                  altText: image?.altText ?? c.prizeTitle,
+                  prizeTitle: c.prizeTitle,
+                  radius: AppRadius.m,
                 ),
-              ),
-              const SizedBox(height: Spacing.m),
-              Text(
-                c.prizeTitle,
-                style: theme.textTheme.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (!compact)
-                Text(
-                  c.title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (c.isDemo)
+                  const Positioned(
+                    top: Spacing.s,
+                    left: Spacing.s,
+                    child: DemoBadge(),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              const SizedBox(height: Spacing.xs),
-              PrizeValue(c.prizeValuePkr),
-              const SizedBox(height: Spacing.xs),
-              Text(
-                l10n.cardDates(
-                  formatPktShort(c.opensAt),
-                  formatPktShort(c.closesAt),
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-              if (!compact) ...[
-                Text(
-                  l10n.cardParticipants(c.verifiedParticipants),
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: Spacing.s),
-                Row(
-                  children: [
-                    if (c.isParticipating)
-                      Icon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      ),
-                    if (c.isParticipating) const SizedBox(width: Spacing.xs),
-                    Text(
-                      participationLabel(l10n, c, now),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
+                Positioned(
+                  top: Spacing.s,
+                  right: Spacing.s,
+                  child: CompetitionStatusChip(status: c.status),
                 ),
               ],
-            ],
-          ),
+            ),
+            const SizedBox(height: Spacing.m),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.prizeTitle,
+                    style: AppTypography.cardTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    c.title,
+                    style: AppTypography.support,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: Spacing.xs),
+                  PrizeValue(c.prizeValuePkr),
+                  const SizedBox(height: Spacing.s),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.event_outlined,
+                        size: 16,
+                        color: ZyvoColors.inkSoft,
+                      ),
+                      const SizedBox(width: Spacing.xs),
+                      Expanded(
+                        child: Text(
+                          l10n.cardDates(
+                            formatPktShort(c.opensAt),
+                            formatPktShort(c.closesAt),
+                          ),
+                          style: AppTypography.caption,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Spacing.m),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.m,
+                          vertical: Spacing.xs + 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.isParticipating
+                              ? ZyvoColors.sage
+                              : ZyvoColors.blush,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (c.isParticipating) ...[
+                              const Icon(
+                                Icons.check_circle,
+                                size: 16,
+                                color: ZyvoColors.success,
+                              ),
+                              const SizedBox(width: Spacing.xs),
+                            ],
+                            Text(
+                              participationLabel(l10n, c, now),
+                              style: AppTypography.label.copyWith(
+                                color: c.isParticipating
+                                    ? ZyvoColors.success
+                                    : ZyvoColors.maroon,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      const Icon(
+                        Icons.arrow_forward,
+                        size: 20,
+                        color: ZyvoColors.maroon,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Leaves its child at its natural size (the non-carousel counterpart of
-/// [Expanded] in [CompetitionCard]).
-class _Natural extends StatelessWidget {
-  const _Natural({required this.child});
-
-  final Widget child;
+/// Placeholder card while competitions load.
+class CompetitionCardSkeleton extends StatelessWidget {
+  const CompetitionCardSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => child;
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: ZyvoColors.white,
+        borderRadius: AppRadius.card,
+        boxShadow: AppShadows.card,
+      ),
+      padding: const EdgeInsets.all(Spacing.m),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Skeleton(height: double.infinity, radius: AppRadius.m),
+          ),
+          SizedBox(height: Spacing.m),
+          Skeleton(height: 18, width: 180),
+          SizedBox(height: Spacing.s),
+          Skeleton(height: 14, width: 120),
+          SizedBox(height: Spacing.s),
+          Skeleton(height: 22, width: 140),
+        ],
+      ),
+    );
+  }
 }

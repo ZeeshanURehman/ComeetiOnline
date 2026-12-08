@@ -54,6 +54,7 @@ class MyGamesScreen extends ConsumerWidget {
                           child: PrizeImage(
                             path: e.imagePath,
                             altText: e.prizeTitle,
+                            prizeTitle: e.prizeTitle,
                             radius: 10,
                           ),
                         ),

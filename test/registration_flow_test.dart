@@ -1,4 +1,5 @@
 import 'package:comeeti_online/app/router.dart';
+import 'package:comeeti_online/core/images/photo_picker.dart';
 import 'package:comeeti_online/core/images/photo_processing.dart';
 import 'package:comeeti_online/core/widgets/otp_input.dart';
 import 'package:comeeti_online/data/demo/demo_backend.dart';
@@ -13,6 +14,7 @@ import 'package:comeeti_online/features/home/home_screen.dart';
 import 'package:comeeti_online/features/registration/cnic_input.dart';
 import 'package:comeeti_online/features/registration/cnic_screen.dart';
 import 'package:comeeti_online/features/registration/profile_photo_screen.dart';
+import 'package:comeeti_online/features/registration/sample_cnic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -249,6 +251,57 @@ void main() {
     },
   );
 
+  testWidgets(
+    'until identity collection is approved, the CNIC step uses sample data '
+    'and never opens the camera',
+    (tester) async {
+      usePhoneSurface(tester);
+      final picker = FakePhotoPicker();
+      final container = await pumpApp(
+        tester,
+        onboardingSeen: true,
+        identityCollection: false,
+        overrides: [
+          photoPickerProvider.overrideWithValue(picker),
+          photoProcessorProvider.overrideWithValue(FakePhotoProcessor()),
+          sampleCnicProvider.overrideWithValue(const _InstantSampleCnic()),
+        ],
+      );
+      container.read(demoBackendProvider).signInAs(AccountStatus.otpVerified);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Take photo');
+      await tapText(tester, 'Use this photo');
+      picker.requests.clear();
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tapText(tester, 'Continue');
+      expect(find.textContaining('demonstration mode'), findsOneWidget);
+      final number = tester
+          .widget<TextField>(find.byType(TextField))
+          .controller!
+          .text;
+      expect(number, startsWith('00000-'));
+      expect(cnicDigits(number), isNotNull);
+      await tapText(tester, 'Continue');
+      expect(find.text('Take photo of front'), findsNothing);
+      await tapText(tester, 'Use sample card (demo)');
+      await tapText(tester, 'Use this photo');
+      await tapText(tester, 'Use sample card (demo)');
+      await tapText(tester, 'Use this photo');
+      expect(find.text('Check and submit'), findsOneWidget);
+      expect(picker.requests, isEmpty);
+    },
+  );
+
+  test('sample CNIC numbers are never real and pass the format check', () {
+    for (var i = 0; i < 200; i++) {
+      final n = const SampleCnic().number();
+      expect(n, startsWith('00000-'));
+      expect(cnicDigits(n), isNotNull);
+    }
+  });
+
   group('CNIC number input', () {
     test('formats as 12345-1234567-1 while typing', () {
       expect(CnicInputFormatter.format('35202'), '35202');
@@ -264,4 +317,12 @@ void main() {
       expect(cnicDigits('00000-0000000-0'), isNull);
     });
   });
+}
+
+class _InstantSampleCnic extends SampleCnic {
+  const _InstantSampleCnic();
+
+  @override
+  Future<ProcessedPhoto> photo({required bool front}) async =>
+      ProcessedPhoto(bytes: tinyJpeg, width: 1600, height: 1010);
 }

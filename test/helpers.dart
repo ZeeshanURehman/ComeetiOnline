@@ -15,6 +15,14 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Tells the app the user prefers reduced motion, so looping decorations
+/// stay still and the launch animation is a short static frame.
+void useReducedMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 /// Phone-sized surface (430 x 932 logical pixels).
 void usePhoneSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1290, 2796);
@@ -27,7 +35,9 @@ Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   bool onboardingSeen = false,
   Flavor flavor = Flavor.dev,
+  bool identityCollection = true,
   List<Override> overrides = const [],
+  bool boundary = false,
 }) async {
   SharedPreferences.setMockInitialValues(
     onboardingSeen ? {'onboarding_seen_v1': true} : {},
@@ -37,20 +47,31 @@ Future<ProviderContainer> pumpApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       appConfigProvider.overrideWithValue(
-        AppConfig(flavor: flavor, demoMode: true),
+        AppConfig(
+          flavor: flavor,
+          demoMode: true,
+          identityCollectionEnabled: identityCollection,
+        ),
       ),
       ...overrides,
     ],
   );
   addTearDown(container.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const ComeetiApp()),
+  useReducedMotion(tester);
+  final Widget app = UncontrolledProviderScope(
+    container: container,
+    child: const ComeetiApp(),
   );
+  // A boundary around the whole app lets previews capture full screens.
+  await tester.pumpWidget(boundary ? RepaintBoundary(child: app) : app);
+  // The reduced-motion splash holds its final frame for half a second.
+  await tester.pump(const Duration(milliseconds: 600));
   await tester.pumpAndSettle();
   return container;
 }
 
-/// Wraps a single widget with the app theme and localisations.
+/// Wraps a single widget with the app theme and localisations. Call
+/// [useReducedMotion] first when the widget has looping animations.
 Widget wrap(Widget child, {ThemeData? theme}) => MaterialApp(
   theme: theme ?? AppTheme.light(),
   // material_ui's own delegates (Material, Cupertino and widgets).

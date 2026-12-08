@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/formatters.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/gift_box.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/zyvo_brand.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// WhatsApp number input with a fixed +92 prefix.
@@ -47,20 +50,35 @@ class FormErrorText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (message == null) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: Spacing.m),
       child: Semantics(
         liveRegion: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.error_outline, color: scheme.error, size: 20),
-            const SizedBox(width: Spacing.s),
-            Expanded(
-              child: Text(message!, style: TextStyle(color: scheme.error)),
-            ),
-          ],
+        child: Container(
+          padding: const EdgeInsets.all(Spacing.m),
+          decoration: BoxDecoration(
+            color: ZyvoColors.errorSoft,
+            borderRadius: BorderRadius.circular(AppRadius.m),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: ZyvoColors.error,
+                size: 20,
+              ),
+              const SizedBox(width: Spacing.s),
+              Expanded(
+                child: Text(
+                  message!,
+                  style: AppTypography.support.copyWith(
+                    color: ZyvoColors.error,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -149,4 +167,115 @@ Future<void> showTermsSheet(BuildContext context) {
       ),
     ),
   );
+}
+
+/// Shared layout for sign-in, registration and code entry: a sage brand
+/// panel, a large title, a short intro, then the form.
+class AuthScaffold extends StatelessWidget {
+  const AuthScaffold({
+    super.key,
+    required this.title,
+    this.intro,
+    required this.children,
+    this.art,
+  });
+
+  final String title;
+  final String? intro;
+  final List<Widget> children;
+
+  /// Illustration on the panel; a closed gift when null.
+  final Widget? art;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ZyvoColors.white,
+      appBar: AppBar(
+        backgroundColor: ZyvoColors.white,
+        toolbarHeight: Navigator.of(context).canPop() ? kToolbarHeight : 8,
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.screen,
+            Spacing.s,
+            Spacing.screen,
+            Spacing.xxl,
+          ),
+          children: [
+            _AuthPanel(art: art),
+            const SizedBox(height: Spacing.xxl),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: AppTypography.display.copyWith(fontSize: 26),
+              ),
+            ),
+            if (intro != null) ...[
+              const SizedBox(height: Spacing.s),
+              Text(
+                intro!,
+                style: AppTypography.body.copyWith(
+                  color: ZyvoColors.inkSoft,
+                  height: 1.5,
+                ),
+              ),
+            ],
+            const SizedBox(height: Spacing.xl),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthPanel extends StatelessWidget {
+  const _AuthPanel({this.art});
+
+  final Widget? art;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 150,
+      padding: const EdgeInsets.only(left: Spacing.xl),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ZyvoWordmark(size: 34),
+                SizedBox(height: Spacing.xs),
+                FittedBox(child: ZyvoTagline(fontSize: 14)),
+              ],
+            ),
+          ),
+          ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 150,
+              child: FloatingY(
+                distance: 4,
+                child: art ?? const GiftBox(size: 150, yaw: -0.55),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -65,7 +65,6 @@ class DemoContent implements CompetitionRepository, SupportRepository {
         const Duration(days: 12),
         CompetitionStatus.open,
         featured: 1,
-        participants: 128,
       ),
       c(
         'demo-bike',
@@ -76,7 +75,6 @@ class DemoContent implements CompetitionRepository, SupportRepository {
         const Duration(days: 20),
         CompetitionStatus.open,
         featured: 2,
-        participants: 342,
       ),
       c(
         'demo-phone',
@@ -95,7 +93,6 @@ class DemoContent implements CompetitionRepository, SupportRepository {
         const Duration(days: -30),
         const Duration(days: -2),
         CompetitionStatus.resultsPublished,
-        participants: 511,
       ),
     ];
   }
