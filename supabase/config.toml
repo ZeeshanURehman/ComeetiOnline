@@ -1,0 +1,103 @@
+# Local development config for the Supabase CLI (`supabase start`).
+# Hosted dev/staging/prod projects are configured in the dashboard to match;
+# see supabase/README.md.
+
+project_id = "comeeti-online"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 100
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+# Users sign up with their WhatsApp number only. Staff accounts (email +
+# password + TOTP) are created by invitation from the admin dashboard.
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.rate_limit]
+# Codes sent per hour across the project (abuse and cost control).
+sms_sent = 30
+# Verification attempts per 5 minutes per IP.
+token_verifications = 30
+
+[auth.email]
+# Must stay true: in the CLI this switch enables the email provider, which
+# staff need to sign in. Uninvited email accounts get no access and are
+# deleted after a day (migration 20261201000500).
+enable_signup = true
+enable_confirmations = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+# One code per number per minute.
+max_frequency = "60s"
+template = "Your code is {{ .Code }}"
+
+# Fixed codes for local testing only. Never configure these on hosted projects.
+[auth.sms.test_otp]
+923000000001 = "123456"
+923000000002 = "123456"
+
+# WhatsApp Cloud API delivery (proposal section 6, option B).
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:54321/functions/v1/whatsapp-otp-hook"
+secrets = "env(SEND_SMS_HOOK_SECRETS)"
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[edge_runtime]
+enabled = true
+
+[functions.whatsapp-otp-hook]
+# Auth calls this with a signed webhook, not a user JWT.
+verify_jwt = false
+
+[functions.identity-upload]
+# Needs the signed-in user's JWT.
+verify_jwt = true
+
+[functions.identity-view]
+# Staff JWT; the function also checks role and MFA.
+verify_jwt = true
+
+[functions.delete-account]
+# User JWT; also requires a WhatsApp code confirmed in the last 10 minutes.
+verify_jwt = true
+
+[functions.admin-invite]
+# Admin JWT; the function also checks the admin role and MFA.
+verify_jwt = true
+
+[functions.purge-identity-files]
+# Called by pg_cron with a shared secret, not a user JWT.
+verify_jwt = false
