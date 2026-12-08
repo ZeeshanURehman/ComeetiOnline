@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/zyvo_brand.dart';
+import '../../core/widgets/zyvo_ui.dart';
 import '../../data/demo/demo_backend.dart';
 import '../../data/registration/registration_models.dart';
 import '../../data/registration/registration_repository.dart';
@@ -21,30 +23,37 @@ class AccountStatusScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final session = ref.watch(sessionControllerProvider).value;
     final status = session?.status ?? AccountStatus.incomplete;
     final controller = ref.read(sessionControllerProvider.notifier);
 
-    final (icon, title) = switch (status) {
+    final (icon, title, tone) = switch (status) {
       AccountStatus.otpPending => (
         Icons.sms_outlined,
         l10n.statusOtpPendingTitle,
+        StatusTone.waiting,
       ),
       AccountStatus.cnicPending => (
-        Icons.hourglass_top,
+        Icons.hourglass_top_rounded,
         l10n.statusCnicPendingTitle,
+        StatusTone.waiting,
       ),
       AccountStatus.cnicVerified => (
         Icons.verified_outlined,
         l10n.statusCnicVerifiedTitle,
+        StatusTone.good,
       ),
       AccountStatus.cnicRejected => (
         Icons.report_gmailerrorred,
         l10n.statusCnicRejectedTitle,
+        StatusTone.problem,
       ),
-      AccountStatus.suspended => (Icons.block, l10n.statusSuspendedTitle),
-      _ => (Icons.edit_note, l10n.statusIncompleteTitle),
+      AccountStatus.suspended => (
+        Icons.block,
+        l10n.statusSuspendedTitle,
+        StatusTone.problem,
+      ),
+      _ => (Icons.edit_note, l10n.statusIncompleteTitle, StatusTone.waiting),
     };
 
     final body = switch (status) {
@@ -55,8 +64,14 @@ class AccountStatusScreen extends ConsumerWidget {
       AccountStatus.suspended => Text(l10n.statusSuspendedBody),
       _ => Text(l10n.statusIncompleteBody),
     };
+    final (bubble, bubbleIcon) = switch (tone) {
+      StatusTone.good => (ZyvoColors.sage, ZyvoColors.success),
+      StatusTone.problem => (ZyvoColors.errorSoft, ZyvoColors.error),
+      _ => (ZyvoColors.blush, ZyvoColors.maroon),
+    };
 
     return Scaffold(
+      backgroundColor: ZyvoColors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -65,25 +80,47 @@ class AccountStatusScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(icon, size: 64, color: theme.colorScheme.primary),
+                const Center(child: ZyvoWordmark(size: 30)),
+                const SizedBox(height: Spacing.xxl),
+                // Soft halo around the status illustration.
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: bubble.withValues(alpha: 0.45),
+                    ),
+                    child: IconBubble(
+                      icon,
+                      size: 104,
+                      background: bubble,
+                      color: bubbleIcon,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: Spacing.xl),
                 Semantics(
                   header: true,
                   child: Text(
                     title,
-                    style: theme.textTheme.headlineSmall,
+                    style: AppTypography.display.copyWith(
+                      fontSize: 24,
+                      color: ZyvoColors.ink,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
                 const SizedBox(height: Spacing.m),
                 DefaultTextStyle.merge(
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  style: AppTypography.body.copyWith(
+                    color: ZyvoColors.inkSoft,
+                    height: 1.5,
                   ),
                   textAlign: TextAlign.center,
                   child: body,
                 ),
-                const SizedBox(height: Spacing.xxl),
+                const SizedBox(height: Spacing.xl),
+                if (status == AccountStatus.cnicPending) const _DemoReview(),
                 if (status == AccountStatus.cnicPending ||
                     status == AccountStatus.cnicVerified) ...[
                   FilledButton.tonal(
@@ -92,9 +129,10 @@ class AccountStatusScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: Spacing.s),
                 ],
-                OutlinedButton(
+                OutlinedButton.icon(
                   onPressed: () => context.push(AppRoutes.support),
-                  child: Text(l10n.statusContactSupport),
+                  icon: const Icon(Icons.support_agent_outlined),
+                  label: Text(l10n.statusContactSupport),
                 ),
                 const SizedBox(height: Spacing.s),
                 TextButton(
@@ -107,6 +145,32 @@ class AccountStatusScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Demonstration app only: there is no review team, so the tester approves
+/// the sample CNIC to continue to Home. Never shown with a real backend.
+class _DemoReview extends ConsumerWidget {
+  const _DemoReview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(usingDemoBackendProvider)) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InfoNotice(l10n.statusDemoNote),
+          const SizedBox(height: Spacing.m),
+          FilledButton(
+            onPressed: ref.read(demoBackendProvider).approveSampleReview,
+            child: Text(l10n.statusDemoApprove),
+          ),
+        ],
       ),
     );
   }
@@ -152,7 +216,10 @@ class _RejectionDetails extends ConsumerWidget {
             ],
             const SizedBox(height: Spacing.l),
             if (left > 0) ...[
-              Text(l10n.cnicAttemptsLeft(left, settings.maxCnicAttempts)),
+              Text(
+                l10n.cnicAttemptsLeft(left, settings.maxCnicAttempts),
+                style: AppTypography.label.copyWith(color: ZyvoColors.ink),
+              ),
               const SizedBox(height: Spacing.l),
               FilledButton(
                 onPressed: () => context.go(AppRoutes.setupCnic),
@@ -187,10 +254,7 @@ class _DevReviewControls extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l10n.devToolsTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              Text(l10n.devToolsTitle, style: AppTypography.cardTitle),
               const SizedBox(height: Spacing.m),
               FilledButton.tonal(
                 onPressed: () => demo.simulateReview(approve: true),

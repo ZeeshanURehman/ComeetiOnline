@@ -15,6 +15,16 @@
   "onboardingTitle3": "How participation and results work",
   "onboardingBody3": "Join with a verified account, follow the competitions you have entered, and see every published result in one place.",
   "onboardingNext": "Next",
+  "supportIntro": "Find a quick answer below, or send us a message.",
+  "myGamesSummaryTitle": "Your entries",
+  "myGamesCount": "{count, plural, =1{1 competition joined} other{{count} competitions joined}}",
+  "@myGamesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "authTabSignIn": "Log in",
+  "authTabRegister": "Sign up",
   "cnicDemoNotice": "Identity checks are in demonstration mode. Do not enter or photograph a real CNIC: Zyvo uses a clearly marked sample instead.",
   "cnicDemoNumberHelp": "Sample number for the demonstration",
   "cnicDemoUseSample": "Use sample card (demo)",
@@ -88,6 +98,13 @@
   "photoTake": "Take photo",
   "photoChoose": "Choose from gallery",
   "photoUse": "Use this photo",
+  "photoUseSample": "Use a sample picture (demo)",
+  "photoSampleNote": "Demonstration mode: you can use a sample picture instead of your own photo.",
+  "statusDemoApprove": "Approve sample review (demo)",
+  "statusDemoNote": "Demonstration mode: there is no review team. Use the button below to approve the sample CNIC and continue.",
+  "setupStepDetails": "Details",
+  "setupStepPhoto": "Photo",
+  "setupStepIdentity": "Identity",
   "photoProcessing": "Preparing photo",
   "photoUnreadable": "That photo could not be opened. Try another one.",
   "cnicTitle": "Verify your identity",
@@ -158,8 +175,9 @@
   "reasonUnderage": "You must be 18 or older to take part.",
   "reasonOther": "The CNIC could not be verified.",
   "homeFeatured": "Featured",
-  "homeGreeting": "Expect Extraordinary.",
+  "homeGreeting": "Ready for a new experience?",
   "homeViewDetails": "View details",
+  "homeFeaturedLabel": "FEATURED",
   "homeFeaturedPage": "Featured {index} of {count}",
   "@homeFeaturedPage": {
     "placeholders": {
@@ -211,6 +229,10 @@
     }
   },
   "detailsPrizeValue": "Prize value",
+  "detailsScreenTitle": "Competition details",
+  "detailsAbout": "About this competition",
+  "confirmCancel": "Not now",
+  "successMyGames": "View My Games",
   "detailsOpens": "Opens",
   "detailsCloses": "Closes",
   "detailsParticipants": "Verified participants",
@@ -348,7 +370,7 @@
   "tabMyGames": "My Games",
   "tabResults": "Results",
   "tabProfile": "Profile",
-  "homeWelcome": "Welcome, {firstName}",
+  "homeWelcome": "Hello, {firstName}",
   "@homeWelcome": {
     "placeholders": {
       "firstName": {

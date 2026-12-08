@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/decor.dart';
 import '../../core/widgets/demo_banner.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/prize_art.dart';
@@ -110,13 +111,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.screen,
                     ),
-                    sliver: SliverList.separated(
+                    sliver: SliverGrid.builder(
+                      gridDelegate: _tileGrid(context),
                       itemCount: value.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: Spacing.m),
                       itemBuilder: (_, i) => FadeSlideIn(
                         index: i,
-                        child: CompetitionCard(competition: value[i]),
+                        child: CompetitionTile(competition: value[i]),
                       ),
                     ),
                   ),
@@ -149,11 +149,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.screen,
                     ),
-                    sliver: SliverList.separated(
-                      itemCount: 3,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: Spacing.m),
-                      itemBuilder: (_, _) => const CompetitionCardSkeleton(),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: _tileGrid(context),
+                      itemCount: 4,
+                      itemBuilder: (_, _) => const CompetitionTileSkeleton(),
                     ),
                   ),
                 ],
@@ -165,6 +164,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
+}
+
+/// Two columns of competition tiles; taller when the text is larger.
+SliverGridDelegate _tileGrid(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  final columns = MediaQuery.sizeOf(context).width < 340 ? 1 : 2;
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    mainAxisSpacing: Spacing.m,
+    crossAxisSpacing: Spacing.m,
+    mainAxisExtent: 128 + 150 * scale,
+  );
 }
 
 class _HomeHeader extends ConsumerWidget {
@@ -201,14 +212,24 @@ class _HomeHeader extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.homeWelcome(firstName),
-                    style: AppTypography.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.homeWelcome(firstName),
+                          style: AppTypography.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    // Decorative wave, as in the storyboard.
+                    const ExcludeSemantics(
+                      child: Text(' \u{1F44B}', style: TextStyle(fontSize: 20)),
+                    ),
+                  ],
                 ),
                 Text(l10n.homeGreeting, style: AppTypography.support),
               ],
@@ -267,7 +288,7 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
       children: [
         SizedBox(
           // Grows with the user's text size.
-          height: 132 + MediaQuery.textScalerOf(context).scale(110),
+          height: 124 + MediaQuery.textScalerOf(context).scale(100),
           child: PageView.builder(
             controller: _controller,
             padEnds: false,
@@ -314,8 +335,9 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
   }
 }
 
-/// Sage promotional banner: prize, value, a details button and an
-/// illustrative prize (never presented as the actual product photo).
+/// Sage featured banner (approved storyboard): label, prize, value, a pill
+/// button and the floating prize art in its orbit ring. The art is
+/// illustrative, never presented as a photo of the actual product.
 class FeaturedBanner extends StatelessWidget {
   const FeaturedBanner({super.key, required this.competition});
 
@@ -336,80 +358,108 @@ class FeaturedBanner extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [ZyvoColors.sage, Color(0xFFEAF2EB)],
           ),
+          boxShadow: AppShadows.card,
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
             Positioned(
-              right: -40,
-              bottom: -50,
+              right: -30,
+              top: -30,
               child: Container(
-                width: 190,
-                height: 190,
+                width: 170,
+                height: 170,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ZyvoColors.white.withValues(alpha: 0.5),
+                  color: ZyvoColors.white.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            Positioned(
+              right: Spacing.s,
+              top: 0,
+              bottom: 0,
+              width: 150,
+              child: ExcludeSemantics(
+                child: Center(
+                  child: FloatingY(
+                    child: Hero(
+                      tag: 'prize-art-${c.id}',
+                      child: OrbitRing(
+                        widthFactor: 1.1,
+                        heightFactor: 0.3,
+                        yOffset: 0.18,
+                        child: PrizeArt(
+                          kind: prizeKindFor(c.prizeTitle),
+                          size: 130,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(Spacing.l),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.l,
+                Spacing.l,
+                150,
+                Spacing.l,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          children: [
-                            CompetitionStatusChip(status: c.status),
-                            if (c.isDemo) ...[
-                              const SizedBox(width: Spacing.xs),
-                              const DemoBadge(),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: Spacing.s),
-                        Text(
-                          c.prizeTitle,
-                          style: AppTypography.section.copyWith(
-                            color: ZyvoColors.ink,
-                          ),
-                          maxLines: 2,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.homeFeaturedLabel,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                        ),
-                        PrizeValue(c.prizeValuePkr),
-                        const Spacer(),
-                        FilledButton(
-                          onPressed: open,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Spacing.l,
-                            ),
-                            textStyle: AppTypography.label,
-                          ),
-                          child: Text(l10n.homeViewDetails),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: ExcludeSemantics(
-                      child: FloatingY(
-                        child: Hero(
-                          tag: 'prize-art-${c.id}',
-                          child: FittedBox(
-                            child: PrizeArt(
-                              kind: prizeKindFor(c.prizeTitle),
-                              size: 150,
-                            ),
+                          style: AppTypography.caption.copyWith(
+                            color: ZyvoColors.maroon,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
                           ),
                         ),
                       ),
+                      if (c.isDemo) ...[
+                        const SizedBox(width: Spacing.s),
+                        const DemoBadge(),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: Spacing.xs),
+                  // The title gives way first when text is very large.
+                  Flexible(
+                    child: Text(
+                      c.prizeTitle,
+                      style: AppTypography.title.copyWith(
+                        fontSize: 20,
+                        height: 1.2,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  PrizeValue(c.prizeValuePkr),
+                  const Spacer(),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: open,
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.arrow_forward, size: 18),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.l,
+                        ),
+                        textStyle: AppTypography.label,
+                      ),
+                      label: Text(l10n.homeViewDetails),
                     ),
                   ),
                 ],

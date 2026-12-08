@@ -72,7 +72,8 @@ abstract final class AppTheme {
   static ThemeData light() {
     const scheme = _scheme;
     final text = AppTypography.textTheme();
-    final buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.button);
+    // Pill buttons, as in the approved storyboard.
+    const buttonShape = StadiumBorder();
     const buttonSize = Size.fromHeight(56);
 
     return ThemeData(
@@ -89,8 +90,8 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        centerTitle: false,
-        titleTextStyle: AppTypography.title,
+        centerTitle: true,
+        titleTextStyle: AppTypography.cardTitle.copyWith(fontSize: 18),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -122,7 +123,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: ZyvoColors.porcelain,
+        fillColor: ZyvoColors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 18,
@@ -187,7 +188,9 @@ abstract final class AppTheme {
         elevation: 0,
         height: 72,
         indicatorColor: ZyvoColors.blush,
-        indicatorShape: const StadiumBorder(),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.l),
+        ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(

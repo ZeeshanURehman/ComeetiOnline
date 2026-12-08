@@ -6,6 +6,7 @@ import 'package:comeeti_online/core/storage/preferences.dart';
 import 'package:comeeti_online/core/theme/app_theme.dart';
 import 'package:comeeti_online/data/session/account_status.dart';
 import 'package:comeeti_online/data/session/session.dart';
+import 'package:comeeti_online/features/registration/sample_cnic.dart';
 import 'package:comeeti_online/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,12 +39,17 @@ Future<ProviderContainer> pumpApp(
   bool identityCollection = true,
   List<Override> overrides = const [],
   bool boundary = false,
+  Map<String, Object> savedValues = const {},
 }) async {
-  SharedPreferences.setMockInitialValues(
-    onboardingSeen ? {'onboarding_seen_v1': true} : {},
-  );
+  SharedPreferences.setMockInitialValues({
+    if (onboardingSeen) 'onboarding_seen_v1': true,
+    // Extra saved values, e.g. the demo account from a previous launch.
+    ...savedValues,
+  });
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
+    // Same setting as main(): failures show the error state at once.
+    retry: noAutomaticRetry,
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       appConfigProvider.overrideWithValue(
@@ -138,3 +144,12 @@ List<Override> fakePhotoOverrides({List<Set<PhotoIssue>>? cnicIssues}) => [
     FakePhotoProcessor(cnicIssues: cnicIssues),
   ),
 ];
+
+/// Sample CNIC maker that answers at once (the real one uses an isolate).
+class InstantSampleCnic extends SampleCnic {
+  const InstantSampleCnic();
+
+  @override
+  Future<ProcessedPhoto> photo({required bool front}) async =>
+      ProcessedPhoto(bytes: tinyJpeg, width: 1600, height: 1010);
+}

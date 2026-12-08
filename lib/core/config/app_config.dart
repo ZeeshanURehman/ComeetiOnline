@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/supabase/supabase_env.dart';
+
 /// Build flavour, taken from `flutter run/build --flavor <name>`.
 enum Flavor { dev, staging, prod }
 
@@ -25,8 +27,10 @@ class AppConfig {
     return AppConfig(
       flavor: flavor,
       demoMode: true,
-      identityCollectionEnabled: const bool.fromEnvironment(
-        'ZYVO_IDENTITY_COLLECTION',
+      identityCollectionEnabled: identityCollectionAllowed(
+        approved: identityCollectionApproved,
+        requested: const bool.fromEnvironment('ZYVO_IDENTITY_COLLECTION'),
+        productionBackend: SupabaseEnv.isConfigured,
       ),
     );
   }
@@ -38,10 +42,24 @@ class AppConfig {
   final bool demoMode;
 
   /// Real CNIC numbers and photos may only be collected once privacy, legal,
-  /// security and business approval is in place. Until then (the default)
-  /// the CNIC step uses clearly labelled sample data and never opens the
-  /// camera. Enable with `--dart-define=ZYVO_IDENTITY_COLLECTION=true`.
+  /// security and business approval is in place. Until then the CNIC step
+  /// uses clearly labelled sample data and never opens the camera. See
+  /// [identityCollectionAllowed]: no build setting can turn it on alone.
   final bool identityCollectionEnabled;
+
+  /// Product owner approval for collecting real identity documents. Not
+  /// given: changing this needs a reviewed code change, after privacy, legal
+  /// and security sign-off and an approved secure backend.
+  static const identityCollectionApproved = false;
+
+  /// Real identity collection needs all three: the approval above in code,
+  /// an explicit build request (`--dart-define=ZYVO_IDENTITY_COLLECTION=true`)
+  /// and a production backend. The demonstration app never has the last one.
+  static bool identityCollectionAllowed({
+    required bool approved,
+    required bool requested,
+    required bool productionBackend,
+  }) => approved && requested && productionBackend;
 
   /// Developer shortcuts (demo sign-in, status preview). Never in staging or
   /// prod builds.
@@ -51,3 +69,9 @@ class AppConfig {
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
+
+/// Riverpod's automatic retry is switched off for the whole app: a failed
+/// load goes straight to the error state, which always offers Retry.
+/// (With the default, a failure looks like endless loading while the
+/// library retries in the background.)
+Duration? noAutomaticRetry(int retryCount, Object error) => null;

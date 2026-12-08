@@ -101,6 +101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         constraints: BoxConstraints(minHeight: c.maxHeight),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: Spacing.l),
                             ExcludeSemantics(
@@ -111,8 +112,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               title,
                               style: AppTypography.display.copyWith(
                                 fontSize: 28,
+                                height: 1.2,
                               ),
-                              textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: Spacing.m),
                             Text(
@@ -121,7 +122,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 color: ZyvoColors.inkSoft,
                                 height: 1.5,
                               ),
-                              textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: Spacing.l),
                           ],
@@ -132,7 +132,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 },
               ),
             ),
-            _PageDots(count: pages.length, current: _page),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+              child: _PageDots(count: pages.length, current: _page),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Spacing.screen,
@@ -156,7 +159,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     )
                   : FilledButton(
                       onPressed: () => _goTo(_page + 1),
-                      child: Text(l10n.onboardingNext),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Text(
+                              l10n.onboardingNext,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward, size: 22),
+                        ],
+                      ),
                     ),
             ),
           ],
@@ -166,7 +180,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Rounded sage panel the onboarding illustrations sit on.
+/// Soft sage shapes the onboarding illustrations float on (storyboard:
+/// no hard frame around the art).
 class _Panel extends StatelessWidget {
   const _Panel({required this.children});
 
@@ -174,34 +189,40 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (context, c) => Stack(
-          children: [
-            Positioned(
-              right: -c.maxWidth * 0.15,
-              top: -c.maxWidth * 0.15,
-              child: Container(
-                width: c.maxWidth * 0.55,
-                height: c.maxWidth * 0.55,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ZyvoColors.white.withValues(alpha: 0.45),
+    return LayoutBuilder(
+      builder: (context, c) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: c.maxWidth * 0.04,
+            top: c.maxHeight * 0.1,
+            child: Container(
+              width: c.maxWidth * 0.82,
+              height: c.maxWidth * 0.82,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
                 ),
               ),
             ),
-            ...children,
-          ],
-        ),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            child: Container(
+              width: c.maxWidth * 0.36,
+              height: c.maxWidth * 0.36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: ZyvoColors.blush.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          ...children,
+        ],
       ),
     );
   }
@@ -240,9 +261,21 @@ class _DiscoverArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const _Panel(
     children: [
-      _At(0, 0.25, 0.78, GiftBox(size: 200, yaw: -0.5)),
-      _At(-0.78, -0.62, 0.22, GiftBox(size: 200, yaw: -0.9), phase: 0.3),
-      _At(0.8, -0.45, 0.18, GiftBox(size: 200, yaw: -0.2), phase: 0.6),
+      _At(
+        -0.55,
+        -0.6,
+        0.5,
+        PrizeArt(kind: PrizeKind.headphones, size: 200),
+        phase: 0.3,
+      ),
+      _At(
+        0.75,
+        -0.5,
+        0.42,
+        PrizeArt(kind: PrizeKind.phone, size: 200, shadow: false),
+        phase: 0.6,
+      ),
+      _At(0.25, 0.75, 0.74, GiftBox(size: 200, yaw: -0.5)),
     ],
   );
 }
@@ -277,20 +310,20 @@ class _ResultsArt extends StatelessWidget {
   Widget build(BuildContext context) => const _Panel(
     children: [
       _At(
-        0,
-        0.3,
-        0.7,
+        -0.1,
+        0.6,
+        0.78,
         GiftBox(
           size: 200,
           yaw: -0.3,
           ribbon: 0,
           bow: 0,
-          lidAngle: 1.75,
-          lidLift: 0.03,
+          lidAngle: 0.12,
+          lidLift: 0.42,
           glow: 0.9,
         ),
       ),
-      _At(0.62, -0.55, 0.3, _CheckBadge(), phase: 0.4),
+      _At(0.8, -0.55, 0.3, _CheckBadge(), phase: 0.4),
     ],
   );
 }
@@ -341,7 +374,6 @@ class _PageDots extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: List.generate(count, (i) {
           final active = i == current;
           return AnimatedContainer(

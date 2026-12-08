@@ -25,11 +25,12 @@ class SampleCnic {
 
   /// A 1600 x 1010 card image marked "SAMPLE - NOT A REAL CNIC".
   Future<ProcessedPhoto> photo({required bool front}) async {
-    final bytes = await Isolate.run(() => _draw(front));
+    final bytes = await Isolate.run(() => drawCard(front: front));
     return ProcessedPhoto(bytes: bytes, width: 1600, height: 1010);
   }
 
-  static Uint8List _draw(bool front) {
+  /// The card image itself (JPEG bytes). Runs in an isolate from [photo].
+  static Uint8List drawCard({required bool front}) {
     final card = img.Image(width: 1600, height: 1010);
     img.fill(card, color: img.ColorRgb8(223, 235, 224));
     final maroon = img.ColorRgb8(140, 48, 72);

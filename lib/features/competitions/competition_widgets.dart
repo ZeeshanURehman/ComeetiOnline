@@ -160,10 +160,11 @@ String participationLabel(AppLocalizations l10n, Competition c, DateTime now) {
   return l10n.statusClosed;
 }
 
-/// Competition card for Home: illustration or photo, prize, value, dates
-/// and what the user can do. No participant counts or urgency cues here.
-class CompetitionCard extends StatelessWidget {
-  const CompetitionCard({super.key, required this.competition});
+/// Competition tile for the Home grid (approved storyboard): prize art or
+/// photo on sage, prize, value, closing date and what the user can do. No
+/// participant counts, countdowns or other urgency cues.
+class CompetitionTile extends StatelessWidget {
+  const CompetitionTile({super.key, required this.competition});
 
   final Competition competition;
 
@@ -173,138 +174,149 @@ class CompetitionCard extends StatelessWidget {
     final c = competition;
     final now = clock.now().toUtc();
     final image = c.images.isEmpty ? null : c.images.first;
-    void open() => context.push(AppRoutes.competition(c.id));
+    final upcoming =
+        c.status == CompetitionStatus.scheduled || now.isBefore(c.opensAt);
+    final canJoin = c.canParticipate(now);
 
-    return PressableScale(
-      onTap: open,
-      child: Container(
-        decoration: BoxDecoration(
-          color: ZyvoColors.white,
-          borderRadius: AppRadius.card,
-          boxShadow: AppShadows.card,
-        ),
-        padding: const EdgeInsets.all(Spacing.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                PrizeImage(
-                  path: image?.path,
-                  altText: image?.altText ?? c.prizeTitle,
-                  prizeTitle: c.prizeTitle,
-                  radius: AppRadius.m,
-                ),
-                if (c.isDemo)
-                  const Positioned(
-                    top: Spacing.s,
-                    left: Spacing.s,
-                    child: DemoBadge(),
-                  ),
-                Positioned(
-                  top: Spacing.s,
-                  right: Spacing.s,
-                  child: CompetitionStatusChip(status: c.status),
-                ),
-              ],
-            ),
-            const SizedBox(height: Spacing.m),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c.prizeTitle,
-                    style: AppTypography.cardTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    c.title,
-                    style: AppTypography.support,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: Spacing.xs),
-                  PrizeValue(c.prizeValuePkr),
-                  const SizedBox(height: Spacing.s),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.event_outlined,
-                        size: 16,
-                        color: ZyvoColors.inkSoft,
-                      ),
-                      const SizedBox(width: Spacing.xs),
-                      Expanded(
-                        child: Text(
-                          l10n.cardDates(
-                            formatPktShort(c.opensAt),
-                            formatPktShort(c.closesAt),
-                          ),
-                          style: AppTypography.caption,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Spacing.m),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.m,
-                          vertical: Spacing.xs + 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.isParticipating
-                              ? ZyvoColors.sage
-                              : ZyvoColors.blush,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (c.isParticipating) ...[
-                              const Icon(
-                                Icons.check_circle,
-                                size: 16,
-                                color: ZyvoColors.success,
+    return Semantics(
+      button: true,
+      child: PressableScale(
+        onTap: () => context.push(AppRoutes.competition(c.id)),
+        child: Container(
+          decoration: BoxDecoration(
+            color: ZyvoColors.white,
+            borderRadius: AppRadius.card,
+            boxShadow: AppShadows.card,
+          ),
+          padding: const EdgeInsets.all(Spacing.s + 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 118,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: image == null
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.m,
+                                ),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
+                                ),
                               ),
-                              const SizedBox(width: Spacing.xs),
-                            ],
-                            Text(
-                              participationLabel(l10n, c, now),
-                              style: AppTypography.label.copyWith(
-                                color: c.isParticipating
-                                    ? ZyvoColors.success
-                                    : ZyvoColors.maroon,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  Spacing.s,
+                                  Spacing.l,
+                                  Spacing.s,
+                                  Spacing.xs,
+                                ),
+                                child: FittedBox(
+                                  child: PrizeArt(
+                                    kind: prizeKindFor(c.prizeTitle),
+                                    size: 120,
+                                  ),
+                                ),
                               ),
+                            )
+                          : PrizeImage(
+                              path: image.path,
+                              altText: image.altText,
+                              prizeTitle: c.prizeTitle,
+                              expand: true,
                             ),
-                          ],
-                        ),
+                    ),
+                    Positioned(
+                      top: Spacing.xs + 2,
+                      left: Spacing.xs + 2,
+                      child: CompetitionStatusChip(status: c.status),
+                    ),
+                    if (c.isDemo)
+                      const Positioned(
+                        top: Spacing.xs + 2,
+                        right: Spacing.xs + 2,
+                        child: DemoBadge(),
                       ),
-                      const Spacer(),
-                      const Icon(
-                        Icons.arrow_forward,
-                        size: 20,
-                        color: ZyvoColors.maroon,
-                      ),
-                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: Spacing.s),
+              Text(
+                c.prizeTitle,
+                style: AppTypography.cardTitle.copyWith(fontSize: 15),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                formatPkr(c.prizeValuePkr),
+                style: AppTypography.bodyStrong.copyWith(
+                  color: ZyvoColors.maroon,
+                ),
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.schedule,
+                    size: 14,
+                    color: ZyvoColors.inkSoft,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      upcoming
+                          ? l10n.actionOpensOn(formatPktShort(c.opensAt))
+                          : '${l10n.detailsCloses} ${formatPktShort(c.closesAt)}',
+                      style: AppTypography.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: Spacing.s),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: Spacing.s),
+                decoration: BoxDecoration(
+                  color: c.isParticipating
+                      ? ZyvoColors.sage
+                      : canJoin
+                      ? ZyvoColors.maroon
+                      : ZyvoColors.blush,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  participationLabel(l10n, c, now),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label.copyWith(
+                    color: c.isParticipating
+                        ? ZyvoColors.success
+                        : canJoin
+                        ? ZyvoColors.white
+                        : ZyvoColors.maroonDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Placeholder card while competitions load.
-class CompetitionCardSkeleton extends StatelessWidget {
-  const CompetitionCardSkeleton({super.key});
+/// Placeholder tile while competitions load.
+class CompetitionTileSkeleton extends StatelessWidget {
+  const CompetitionTileSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -314,20 +326,17 @@ class CompetitionCardSkeleton extends StatelessWidget {
         borderRadius: AppRadius.card,
         boxShadow: AppShadows.card,
       ),
-      padding: const EdgeInsets.all(Spacing.m),
+      padding: const EdgeInsets.all(Spacing.s + 2),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Skeleton(height: double.infinity, radius: AppRadius.m),
-          ),
-          SizedBox(height: Spacing.m),
-          Skeleton(height: 18, width: 180),
+          Skeleton(height: 118, radius: AppRadius.m),
           SizedBox(height: Spacing.s),
-          Skeleton(height: 14, width: 120),
+          Skeleton(height: 16, width: 110),
           SizedBox(height: Spacing.s),
-          Skeleton(height: 22, width: 140),
+          Skeleton(height: 14, width: 70),
+          Spacer(),
+          Skeleton(height: 34, radius: AppRadius.pill),
         ],
       ),
     );

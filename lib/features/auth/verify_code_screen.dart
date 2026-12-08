@@ -102,10 +102,18 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     return AuthScaffold(
       title: l10n.verifyTitle,
       intro: l10n.verifyBody(maskPakistaniPhone(request.phone)),
-      art: const Icon(
-        Icons.mark_chat_read_outlined,
-        size: 72,
-        color: ZyvoColors.maroon,
+      art: Container(
+        width: 96,
+        height: 96,
+        decoration: const BoxDecoration(
+          color: ZyvoColors.sage,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.mark_chat_read_outlined,
+          size: 44,
+          color: ZyvoColors.maroon,
+        ),
       ),
       children: [
         if (ref.watch(usingDemoBackendProvider)) ...[

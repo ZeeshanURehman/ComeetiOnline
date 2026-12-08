@@ -48,9 +48,20 @@ Future<void> enterCode(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> completeCnicSteps(WidgetTester tester) async {
+/// The consent checkbox sits under the explanation; scroll to it first.
+Future<void> acceptConsent(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byType(Checkbox),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pump();
   await tester.tap(find.byType(Checkbox));
   await tester.pump();
+}
+
+Future<void> completeCnicSteps(WidgetTester tester) async {
+  await acceptConsent(tester);
   await tapText(tester, 'Continue');
   await tester.enterText(find.byType(TextFormField), '3520212345671');
   await tester.pump();
@@ -122,7 +133,7 @@ void main() {
 
       await tapText(tester, 'Simulate approval');
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.text('Welcome, Sana'), findsOneWidget);
+      expect(find.text('Hello, Sana'), findsOneWidget);
       expect(container.read(routerProvider).canPop(), isFalse);
     },
   );
@@ -193,8 +204,7 @@ void main() {
     await tapText(tester, 'Take photo');
     await tapText(tester, 'Use this photo');
 
-    await tester.tap(find.byType(Checkbox));
-    await tester.pump();
+    await acceptConsent(tester);
     await tapText(tester, 'Continue');
     await tester.enterText(find.byType(TextFormField), '3520212345671');
     await tapText(tester, 'Continue');
@@ -273,8 +283,7 @@ void main() {
       await tapText(tester, 'Use this photo');
       picker.requests.clear();
 
-      await tester.tap(find.byType(Checkbox));
-      await tester.pump();
+      await acceptConsent(tester);
       await tapText(tester, 'Continue');
       expect(find.textContaining('demonstration mode'), findsOneWidget);
       final number = tester

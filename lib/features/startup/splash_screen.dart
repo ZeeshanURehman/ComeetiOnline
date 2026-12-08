@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/storage/preferences.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/decor.dart';
 import '../../core/widgets/gift_box.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/prize_art.dart';
@@ -45,6 +46,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   bool _started = false;
   bool _reduced = false;
   bool _replay = false;
+  bool _waiting = false;
   Timer? _hold;
 
   @override
@@ -65,15 +67,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     _c.duration = returning
         ? AppDurations.splashShort
         : AppDurations.splashFull;
-    _c.forward().whenComplete(_finish);
+    // A status listener (not the forward() future) so that skipping, which
+    // replaces the running animation, still reports completion.
+    _c.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _finish();
+    });
+    _c.forward();
   }
 
+  /// Marks the animation as played. This never signs anyone in or skips a
+  /// step: the router still waits for the session and applies every
+  /// redirect rule (onboarding, sign-in, account status) afterwards.
   void _finish() {
-    if (mounted) ref.read(splashDoneProvider.notifier).finish();
+    if (!mounted) return;
+    ref.read(splashDoneProvider.notifier).finish();
+    // Still here shortly after finishing means the session is still being
+    // restored: show that the app is working.
+    _hold = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => _waiting = true);
+    });
   }
 
   void _skip() {
-    if (_reduced || _c.value > 0.9) return;
+    if (_reduced || _c.isCompleted || _c.value > 0.9) return;
     _c.animateTo(
       1,
       duration: const Duration(milliseconds: 250),
@@ -116,9 +132,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _skip,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => _Scene(t: _c.value),
+          child: Stack(
+            children: [
+              AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) => _Scene(t: _c.value),
+              ),
+              if (_waiting)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 56,
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -138,9 +170,10 @@ class _Scene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Stage values.
-    final markOut = _seg(t, 0.0, 0.12);
-    final brandIn = _seg(t, 0.03, 0.17, Curves.easeOutCubic);
-    final giftIn = _seg(t, 0.05, 0.2, Curves.easeOutBack);
+    final glide = _seg(t, 0.06, 0.2, Curves.easeInOutCubic);
+    final taglineIn = _seg(t, 0.12, 0.22, Curves.easeOutCubic);
+    final wavesIn = _seg(t, 0.04, 0.24, Curves.easeOutCubic);
+    final giftIn = _seg(t, 0.1, 0.24, Curves.easeOutBack);
     final turn = _seg(t, 0.167, 0.4, Curves.easeInOutCubic);
     final untie = _seg(t, 0.4, 0.6);
     final open = _seg(t, 0.6, 0.72, Curves.easeOutCubic);
@@ -153,55 +186,45 @@ class _Scene extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, c) {
+        final h = c.maxHeight, w = c.maxWidth;
+        // The wordmark starts where the native splash drew it (centre of
+        // the screen) and glides up to the storyboard position.
+        const markSize = 56.0;
+        final markTop = Tween(
+          begin: h / 2 - markSize / 2,
+          end: h * 0.16,
+        ).transform(glide);
+        final taglineBottom = h * 0.16 + markSize + 34;
+
         // GiftBox draws the box at about a third of its canvas, standing on
         // a floor line at 56% of the canvas height.
-        final giftSize = math.min(c.maxWidth * 1.05, 440.0);
-        final floorY = c.maxHeight * 0.66;
+        final giftSize = math.min(w * 0.98, 420.0);
+        final floorY = h * 0.63;
         final stageTop = floorY - giftSize * 0.56;
-        final centreX = c.maxWidth / 2;
-        final opening = Offset(centreX, stageTop + giftSize * 0.3);
-        final stage = math.min(c.maxWidth * 0.78, 340.0);
+        final centreX = w / 2;
+        final opening = Offset(centreX, stageTop + giftSize * 0.33);
+        final wavesHeight = math.min(h * 0.24, 220.0);
 
         return Stack(
           children: [
-            // Soft decorative shapes (maroon and sage), very subtle.
+            // Layered blush and maroon waves along the bottom.
             Positioned(
-              left: -c.maxWidth * 0.25,
-              top: c.maxHeight * 0.55,
+              left: 0,
+              right: 0,
+              bottom: 0,
               child: Opacity(
-                opacity: 0.55 * brandIn,
-                child: _Blob(size: c.maxWidth * 0.7, color: ZyvoColors.sage),
-              ),
-            ),
-            Positioned(
-              right: -c.maxWidth * 0.2,
-              top: c.maxHeight * 0.08,
-              child: Opacity(
-                opacity: 0.6 * brandIn,
-                child: _Blob(size: c.maxWidth * 0.45, color: ZyvoColors.blush),
+                opacity: 1 - 0.25 * fade,
+                child: BrandWaves(progress: wavesIn, height: wavesHeight),
               ),
             ),
 
-            // Sage stage behind the gift, so the white box reads on white.
+            // Soft blush glow behind the gift.
             Positioned(
-              left: centreX - stage / 2,
-              top: floorY - stage * 0.62,
+              left: centreX - giftSize * 0.45,
+              top: floorY - giftSize * 0.7,
               child: Opacity(
-                opacity: giftIn.clamp(0.0, 1.0) * (1 - 0.3 * fade),
-                child: Transform.scale(
-                  scale: 0.7 + 0.3 * giftIn,
-                  child: Container(
-                    width: stage,
-                    height: stage,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [ZyvoColors.sage, Color(0xFFEAF2EB)],
-                        stops: [0.55, 1],
-                      ),
-                    ),
-                  ),
-                ),
+                opacity: 0.8 * giftIn.clamp(0.0, 1.0),
+                child: _Blob(size: giftSize * 0.9, color: ZyvoColors.blush),
               ),
             ),
 
@@ -209,23 +232,24 @@ class _Scene extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: c.maxHeight * 0.1,
-              child: Opacity(
-                opacity: brandIn,
-                child: Transform.translate(
-                  offset: Offset(0, 12 * (1 - brandIn)),
-                  child: const Column(
-                    children: [
-                      ZyvoWordmark(size: 48),
-                      SizedBox(height: Spacing.s),
-                      ZyvoTagline(fontSize: 16),
-                    ],
+              top: markTop,
+              child: Column(
+                children: [
+                  const ZyvoWordmark(size: markSize),
+                  const SizedBox(height: Spacing.m),
+                  Opacity(
+                    opacity: taglineIn,
+                    child: Transform.translate(
+                      offset: Offset(0, 8 * (1 - taglineIn)),
+                      child: const ZyvoTagline(fontSize: 17),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
 
-            // Light and confetti behind the floating objects.
+            // Light and confetti behind the floating objects; never above
+            // the tagline.
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -234,12 +258,13 @@ class _Scene extends StatelessWidget {
                     progress: reveal,
                     fade: fade,
                     scale: giftSize * 0.55,
+                    ceiling: taglineBottom + 12,
                   ),
                 ),
               ),
             ),
 
-            // The gift.
+            // The gift with its orbit ring.
             Positioned(
               left: centreX - giftSize / 2,
               top: stageTop + float,
@@ -247,16 +272,23 @@ class _Scene extends StatelessWidget {
                 scale: 0.55 + 0.45 * giftIn,
                 child: Opacity(
                   opacity: giftIn.clamp(0.0, 1.0),
-                  child: GiftBox(
-                    size: giftSize,
-                    yaw: yaw,
-                    pitch: pitch,
-                    ribbon: 1 - _seg(t, 0.45, 0.6),
-                    bow: 1 - _seg(t, 0.52, 0.62),
-                    bowLoosen: untie,
-                    lidAngle: open * 1.8,
-                    lidLift: open * 0.04,
-                    glow: open * (1 - 0.4 * fade),
+                  child: OrbitRing(
+                    widthFactor: 0.62 + 0.04 * open,
+                    heightFactor: 0.2,
+                    yOffset: 0.08,
+                    tilt: -0.18 + 0.1 * turn,
+                    child: GiftBox(
+                      size: giftSize,
+                      yaw: yaw,
+                      pitch: pitch,
+                      ribbon: 1 - _seg(t, 0.45, 0.6),
+                      bow: 1 - _seg(t, 0.52, 0.62),
+                      bowLoosen: untie,
+                      // The lid lifts away and tilts back, floating above.
+                      lidAngle: open * 0.12,
+                      lidLift: open * 0.5,
+                      glow: open * (1 - 0.4 * fade),
+                    ),
                   ),
                 ),
               ),
@@ -264,20 +296,6 @@ class _Scene extends StatelessWidget {
 
             // Objects rising from the box (illustrative, not prizes won).
             ..._risers(opening, giftSize, reveal, fade),
-
-            // Native splash badge handing over to the animated scene.
-            if (markOut < 1)
-              Positioned(
-                left: c.maxWidth / 2 - 48,
-                top: c.maxHeight / 2 - 48,
-                child: Opacity(
-                  opacity: 1 - markOut,
-                  child: Transform.scale(
-                    scale: 1 - 0.25 * markOut,
-                    child: Image.asset(AppAssets.mark, width: 96, height: 96),
-                  ),
-                ),
-              ),
           ],
         );
       },
@@ -294,26 +312,26 @@ class _Scene extends StatelessWidget {
     final items = <({Widget child, Offset target, double size, double delay})>[
       (
         child: const PrizeArt(kind: PrizeKind.phone, shadow: false),
-        target: const Offset(-0.3, -0.42),
-        size: 0.22,
+        target: const Offset(-0.3, -0.4),
+        size: 0.24,
         delay: 0.0,
       ),
       (
         child: const PrizeArt(kind: PrizeKind.headphones, shadow: false),
-        target: const Offset(0.3, -0.46),
-        size: 0.24,
+        target: const Offset(0.3, -0.42),
+        size: 0.26,
         delay: 0.08,
       ),
       (
         child: const GiftBox(yaw: -0.8, size: 120),
-        target: const Offset(-0.36, -0.08),
-        size: 0.2,
+        target: const Offset(-0.38, -0.06),
+        size: 0.19,
         delay: 0.16,
       ),
       (
         child: const GiftBox(yaw: -0.2, size: 120),
-        target: const Offset(0.37, -0.14),
-        size: 0.17,
+        target: const Offset(0.39, -0.12),
+        size: 0.16,
         delay: 0.22,
       ),
     ];
@@ -376,12 +394,18 @@ class _Celebration extends CustomPainter {
     required this.progress,
     required this.fade,
     required this.scale,
+    this.ceiling = 0,
   });
 
   final Offset origin;
   final double progress;
   final double fade;
   final double scale;
+
+  /// Nothing is drawn above this line (keeps the brand area clear).
+  final double ceiling;
+
+  double _belowCeiling(double y) => ((y - ceiling) / 24).clamp(0.0, 1.0);
 
   static final _pieces = () {
     final r = math.Random(7);
@@ -429,7 +453,8 @@ class _Celebration extends CustomPainter {
       final d = scale * 0.95;
       final x = origin.dx + p.vx * t * d;
       final y = origin.dy + p.vy * t * d + 0.9 * t * t * d;
-      final a = (t < 0.15 ? t / 0.15 : 1.0) * alphaAll;
+      final a = (t < 0.15 ? t / 0.15 : 1.0) * alphaAll * _belowCeiling(y);
+      if (a <= 0) continue;
       final paint = Paint()..color = p.color.withValues(alpha: 0.9 * a);
       canvas.save();
       canvas.translate(x, y);
@@ -459,16 +484,54 @@ class _Celebration extends CustomPainter {
       if (appear <= 0) continue;
       final twinkle = 0.75 + 0.25 * math.sin((progress * 6 + i) * math.pi);
       final r = scale * 0.045 * appear * twinkle;
+      final at = origin + Offset(s.dx * scale, s.dy * scale * 0.9);
       _star(
         canvas,
-        origin + Offset(s.dx * scale, s.dy * scale * 0.9),
+        at,
         r,
-        (i.isEven ? ZyvoColors.maroon : ZyvoColors.champagne).withValues(
-          alpha: 0.85 * appear * alphaAll,
+        (i.isEven ? ZyvoColors.maroon : const Color(0xFFD9B26F)).withValues(
+          alpha: 0.85 * appear * alphaAll * _belowCeiling(at.dy),
         ),
       );
     }
+
+    // Glitter: tiny warm points drifting up out of the light and twinkling.
+    for (final g in _glitter) {
+      final t = ((progress - g.delay) / (1 - g.delay)).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final at = origin + Offset(g.x * scale, -g.rise * t * scale);
+      final twinkle = 0.5 + 0.5 * math.sin((progress * 9 + g.phase) * math.pi);
+      final a =
+          alphaAll * twinkle * math.sin(t * math.pi) * _belowCeiling(at.dy);
+      if (a <= 0.02) continue;
+      canvas.drawCircle(
+        at,
+        g.r * scale,
+        Paint()
+          ..color = const Color(0xFFFFF3D6).withValues(alpha: a)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+      );
+      canvas.drawCircle(
+        at,
+        g.r * scale * 0.45,
+        Paint()..color = Colors.white.withValues(alpha: a),
+      );
+    }
   }
+
+  static final _glitter = () {
+    final r = math.Random(11);
+    return List.generate(
+      28,
+      (_) => (
+        x: (r.nextDouble() - 0.5) * 1.3,
+        rise: 0.4 + r.nextDouble() * 1.1,
+        r: 0.008 + r.nextDouble() * 0.012,
+        phase: r.nextDouble() * 2,
+        delay: r.nextDouble() * 0.4,
+      ),
+    );
+  }();
 
   void _star(Canvas canvas, Offset c, double r, Color color) {
     final path = Path();
@@ -486,5 +549,6 @@ class _Celebration extends CustomPainter {
       old.progress != progress ||
       old.fade != fade ||
       old.origin != origin ||
-      old.scale != scale;
+      old.scale != scale ||
+      old.ceiling != ceiling;
 }

@@ -4,11 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/config/app_config.dart';
 import 'core/storage/preferences.dart';
 import 'data/account/account_repository.dart';
 import 'data/auth/phone_auth_repository.dart';
 import 'data/competitions/competition_repository.dart';
 import 'data/demo/demo_backend.dart';
+import 'data/registration/identity_locked_repository.dart';
 import 'data/registration/registration_repository.dart';
 import 'data/session/session_repository.dart';
 import 'data/session/supabase_session_repository.dart';
@@ -21,7 +23,9 @@ Future<void> main() async {
 
   final overrides = [sharedPreferencesProvider.overrideWithValue(prefs)];
 
-  // Without SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY dev builds run on the in-memory demo backend.
+  // Without SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (the demonstration
+  // app, including the CI debug APK) nothing connects to Supabase or any
+  // other service: every repository is the on-device demo backend.
   if (SupabaseEnv.isConfigured) {
     await Supabase.initialize(
       url: SupabaseEnv.url,
@@ -35,8 +39,13 @@ Future<void> main() async {
       phoneAuthRepositoryProvider.overrideWithValue(
         SupabasePhoneAuthRepository(client),
       ),
+      // Real CNIC uploads stay switched off until separately approved.
       registrationRepositoryProvider.overrideWithValue(
-        SupabaseRegistrationRepository(client),
+        AppConfig.fromEnvironment().identityCollectionEnabled
+            ? SupabaseRegistrationRepository(client)
+            : IdentityLockedRegistrationRepository(
+                SupabaseRegistrationRepository(client),
+              ),
       ),
       competitionRepositoryProvider.overrideWithValue(
         SupabaseCompetitionRepository(client),
@@ -51,5 +60,11 @@ Future<void> main() async {
     ]);
   }
 
-  runApp(ProviderScope(overrides: overrides, child: const ComeetiApp()));
+  runApp(
+    ProviderScope(
+      overrides: overrides,
+      retry: noAutomaticRetry,
+      child: const ComeetiApp(),
+    ),
+  );
 }

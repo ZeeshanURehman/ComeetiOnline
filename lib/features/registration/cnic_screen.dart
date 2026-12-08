@@ -6,6 +6,7 @@ import '../../core/errors/app_failure.dart';
 import '../../core/images/photo_picker.dart';
 import '../../core/images/photo_processing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/zyvo_ui.dart';
 import '../../data/registration/registration_models.dart';
 import '../../data/registration/registration_repository.dart';
 import '../../data/session/session_controller.dart';
@@ -142,28 +143,48 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
     final settings =
         ref.watch(appSettingsProvider).value ?? AppSettings.defaults;
     Widget point(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.l),
+      padding: const EdgeInsets.symmetric(vertical: Spacing.s),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          IconBubble(icon, size: 40),
           const SizedBox(width: Spacing.m),
-          Expanded(child: Text(text)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                text,
+                style: AppTypography.body.copyWith(height: 1.45),
+              ),
+            ),
+          ),
         ],
       ),
     );
-    return ListView(
+    return FormPage(
       padding: const EdgeInsets.all(Spacing.screen),
       children: [
-        Text(l10n.consentTitle, style: Theme.of(context).textTheme.titleLarge),
+        if (!_collect) ...[_DemoNotice(l10n.cnicDemoNotice)],
+        StepIntro(icon: Icons.verified_user_outlined, title: l10n.consentTitle),
         const SizedBox(height: Spacing.l),
-        point(Icons.verified_user_outlined, l10n.consentWhy),
-        point(Icons.lock_outline, l10n.consentWho),
-        point(
-          Icons.auto_delete_outlined,
-          l10n.consentRetention(settings.cnicRetentionDays),
+        ZyvoCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.l,
+            vertical: Spacing.s,
+          ),
+          child: Column(
+            children: [
+              point(Icons.verified_user_outlined, l10n.consentWhy),
+              point(Icons.lock_outline, l10n.consentWho),
+              point(
+                Icons.auto_delete_outlined,
+                l10n.consentRetention(settings.cnicRetentionDays),
+              ),
+              point(Icons.location_off_outlined, l10n.consentMetadata),
+            ],
+          ),
         ),
-        point(Icons.location_off_outlined, l10n.consentMetadata),
+        const SizedBox(height: Spacing.s),
         CheckRow(
           value: _consent,
           onChanged: (v) => setState(() => _consent = v),
@@ -181,15 +202,12 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
   Widget _numberStep(AppLocalizations l10n) {
     return Form(
       key: _numberForm,
-      child: ListView(
+      child: FormPage(
         padding: const EdgeInsets.all(Spacing.screen),
         children: [
           if (!_collect) _DemoNotice(l10n.cnicDemoNotice),
-          Text(
-            l10n.cnicNumberTitle,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: Spacing.l),
+          StepIntro(icon: Icons.badge_outlined, title: l10n.cnicNumberTitle),
+          const SizedBox(height: Spacing.xl),
           TextFormField(
             controller: _number,
             autofocus: _collect,
@@ -219,17 +237,20 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
 
   Widget _captureStep(AppLocalizations l10n, {required bool front}) {
     final photo = front ? _front : _back;
-    final theme = Theme.of(context);
     final issues = photo?.issues ?? const <PhotoIssue>{};
     void accept() => _go(front ? _Step.back : _Step.review);
 
-    return ListView(
+    return FormPage(
       padding: const EdgeInsets.all(Spacing.screen),
       children: [
         if (!_collect) _DemoNotice(l10n.cnicDemoNotice),
-        Text(
-          front ? l10n.cnicFrontTitle : l10n.cnicBackTitle,
-          style: theme.textTheme.titleLarge,
+        Semantics(
+          header: true,
+          child: Text(
+            front ? l10n.cnicFrontTitle : l10n.cnicBackTitle,
+            style: AppTypography.title,
+            textAlign: TextAlign.center,
+          ),
         ),
         const SizedBox(height: Spacing.l),
         CardGuideFrame(
@@ -241,10 +262,10 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
                           child: const CircularProgressIndicator(),
                         ),
                       )
-                    : Icon(
-                        Icons.credit_card,
+                    : const Icon(
+                        Icons.badge_outlined,
                         size: 72,
-                        color: theme.colorScheme.outline,
+                        color: ZyvoColors.maroonSoft,
                       ))
               : Image.memory(
                   photo.bytes,
@@ -256,7 +277,7 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
         ),
         const SizedBox(height: Spacing.l),
         if (photo == null && _collect)
-          Text(l10n.cnicTips, style: theme.textTheme.bodyMedium)
+          InfoNotice(l10n.cnicTips, icon: Icons.lightbulb_outline)
         else if (photo == null)
           const SizedBox.shrink()
         else
@@ -319,30 +340,55 @@ class _CnicScreenState extends ConsumerState<CnicScreen> {
         ],
       ),
     );
-    return ListView(
+    return FormPage(
       padding: const EdgeInsets.all(Spacing.screen),
       children: [
-        Text(l10n.cnicReviewTitle, style: theme.textTheme.titleLarge),
-        const SizedBox(height: Spacing.s),
-        Text(l10n.cnicReviewBody),
-        const SizedBox(height: Spacing.l),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.badge_outlined),
-          title: Text(l10n.cnicNumberLabel),
-          subtitle: Text(_number.text),
-        ),
-        Row(
-          children: [
-            thumb(_front!, l10n.cnicFrontTitle),
-            const SizedBox(width: Spacing.m),
-            thumb(_back!, l10n.cnicBackTitle),
-          ],
+        if (!_collect) _DemoNotice(l10n.cnicDemoNotice),
+        StepIntro(
+          icon: Icons.fact_check_outlined,
+          title: l10n.cnicReviewTitle,
+          body: l10n.cnicReviewBody,
         ),
         const SizedBox(height: Spacing.l),
+        ZyvoCard(
+          padding: const EdgeInsets.all(Spacing.l),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const IconBubble(Icons.badge_outlined, size: 40),
+                  const SizedBox(width: Spacing.m),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.cnicNumberLabel,
+                          style: AppTypography.caption,
+                        ),
+                        Text(_number.text, style: AppTypography.bodyStrong),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Spacing.l),
+              Row(
+                children: [
+                  thumb(_front!, l10n.cnicFrontTitle),
+                  const SizedBox(width: Spacing.m),
+                  thumb(_back!, l10n.cnicBackTitle),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Spacing.m),
         Text(
           l10n.cnicAttemptsLeft(left, settings.maxCnicAttempts),
-          style: theme.textTheme.bodyMedium,
+          style: AppTypography.support,
+          textAlign: TextAlign.center,
         ),
         FormErrorText(_error),
         const SizedBox(height: Spacing.xl),

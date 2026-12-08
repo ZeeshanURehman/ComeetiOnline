@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../core/format/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/gift_box.dart';
-import '../../core/widgets/motion.dart';
 import '../../core/widgets/zyvo_brand.dart';
 import '../../l10n/gen/app_localizations.dart';
 
@@ -169,14 +169,19 @@ Future<void> showTermsSheet(BuildContext context) {
   );
 }
 
-/// Shared layout for sign-in, registration and code entry: a sage brand
-/// panel, a large title, a short intro, then the form.
+/// Which side of the Log in / Sign up toggle a screen is on.
+enum AuthTab { signIn, register }
+
+/// Shared layout for sign-in, registration and code entry (approved
+/// storyboard): centred wordmark and tagline with a soft sage wave, the
+/// Log in / Sign up toggle, then the form. Sign-in stays WhatsApp code only.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
     required this.title,
     this.intro,
     required this.children,
+    this.tab,
     this.art,
   });
 
@@ -184,98 +189,173 @@ class AuthScaffold extends StatelessWidget {
   final String? intro;
   final List<Widget> children;
 
-  /// Illustration on the panel; a closed gift when null.
+  /// Shows the toggle with this side selected; none when null.
+  final AuthTab? tab;
+
+  /// Optional illustration under the brand (code entry).
   final Widget? art;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       backgroundColor: ZyvoColors.white,
-      appBar: AppBar(
-        backgroundColor: ZyvoColors.white,
-        toolbarHeight: Navigator.of(context).canPop() ? kToolbarHeight : 8,
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Spacing.screen,
-            Spacing.s,
-            Spacing.screen,
-            Spacing.xxl,
-          ),
-          children: [
-            _AuthPanel(art: art),
-            const SizedBox(height: Spacing.xxl),
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: AppTypography.display.copyWith(fontSize: 26),
-              ),
-            ),
-            if (intro != null) ...[
-              const SizedBox(height: Spacing.s),
-              Text(
-                intro!,
-                style: AppTypography.body.copyWith(
-                  color: ZyvoColors.inkSoft,
-                  height: 1.5,
-                ),
-              ),
-            ],
-            const SizedBox(height: Spacing.xl),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AuthPanel extends StatelessWidget {
-  const _AuthPanel({this.art});
-
-  final Widget? art;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 150,
-      padding: const EdgeInsets.only(left: Spacing.xl),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [ZyvoColors.sage, Color(0xFFEDF4EE)],
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
+      body: Stack(
         children: [
-          const Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ZyvoWordmark(size: 34),
-                SizedBox(height: Spacing.xs),
-                FittedBox(child: ZyvoTagline(fontSize: 14)),
-              ],
-            ),
-          ),
-          ExcludeSemantics(
-            child: SizedBox.square(
-              dimension: 150,
-              child: FloatingY(
-                distance: 4,
-                child: art ?? const GiftBox(size: 150, yaw: -0.55),
+          const Positioned(top: 0, right: 0, child: _SageWave()),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.screen,
+                Spacing.s,
+                Spacing.screen,
+                Spacing.xxl,
               ),
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: canPop
+                      ? const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: BackButton(),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: Spacing.l),
+                const Center(child: ZyvoWordmark(size: 52)),
+                const SizedBox(height: Spacing.s),
+                const Center(child: ZyvoTagline(fontSize: 16)),
+                if (art != null) ...[
+                  const SizedBox(height: Spacing.xl),
+                  ExcludeSemantics(child: Center(child: art)),
+                ],
+                const SizedBox(height: Spacing.xxl),
+                if (tab != null) ...[
+                  _AuthToggle(
+                    selected: tab!,
+                    signInLabel: l10n.authTabSignIn,
+                    registerLabel: l10n.authTabRegister,
+                  ),
+                  const SizedBox(height: Spacing.xl),
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(title, style: AppTypography.title),
+                ),
+                if (intro != null) ...[
+                  const SizedBox(height: Spacing.xs),
+                  Text(
+                    intro!,
+                    style: AppTypography.support.copyWith(height: 1.5),
+                  ),
+                ],
+                const SizedBox(height: Spacing.l),
+                ...children,
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Pill toggle between signing in and creating an account.
+class _AuthToggle extends StatelessWidget {
+  const _AuthToggle({
+    required this.selected,
+    required this.signInLabel,
+    required this.registerLabel,
+  });
+
+  final AuthTab selected;
+  final String signInLabel;
+  final String registerLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget side(AuthTab tab, String label, String route) {
+      final on = tab == selected;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: on ? null : () => context.go(route),
+            child: AnimatedContainer(
+              duration: AppDurations.fast,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? ZyvoColors.maroon : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                boxShadow: on ? AppShadows.button : null,
+              ),
+              child: Text(
+                label,
+                style: AppTypography.label.copyWith(
+                  fontSize: 15,
+                  color: on ? ZyvoColors.white : ZyvoColors.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: ZyvoColors.blush,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: [
+          side(AuthTab.signIn, signInLabel, AppRoutes.signIn),
+          side(AuthTab.register, registerLabel, AppRoutes.register),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft sage wave in the top corner of the auth screens.
+class _SageWave extends StatelessWidget {
+  const _SageWave();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: CustomPaint(size: Size(240, 200), painter: _SageWavePainter()),
+  );
+}
+
+class _SageWavePainter extends CustomPainter {
+  const _SageWavePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.15, 0)
+        ..cubicTo(w * 0.35, h * 0.45, w * 0.7, h * 0.2, w, h * 0.75)
+        ..lineTo(w, 0)
+        ..close(),
+      Paint()..color = ZyvoColors.sage.withValues(alpha: 0.75),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.45, 0)
+        ..cubicTo(w * 0.55, h * 0.3, w * 0.85, h * 0.15, w, h * 0.5)
+        ..lineTo(w, 0)
+        ..close(),
+      Paint()..color = ZyvoColors.sageDeep.withValues(alpha: 0.35),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SageWavePainter old) => false;
 }

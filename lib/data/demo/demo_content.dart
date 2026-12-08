@@ -11,9 +11,53 @@ import '../support/support_repository.dart';
 /// dev builds without a backend. Everything is labelled Demo; nothing is
 /// stored or sent anywhere.
 class DemoContent implements CompetitionRepository, SupportRepository {
-  DemoContent(this._session);
+  DemoContent(this._session, [this._changed]);
 
   final Session? Function() _session;
+
+  /// Called after the user's demo state changes, so it can be saved.
+  final void Function()? _changed;
+
+  /// The user's entries and read notifications, for device storage.
+  Map<String, dynamic> toJson() => {
+    'references': _references,
+    'read': _readNotifications.toList(),
+  };
+
+  void restore(Map<String, dynamic> json) {
+    reset();
+    (json['references'] as Map<String, dynamic>? ?? const {}).forEach(
+      (id, ref) => _join(id, ref as String),
+    );
+    _readNotifications.addAll(
+      (json['read'] as List? ?? const []).cast<String>(),
+    );
+  }
+
+  /// Back to a fresh demo: no entries, nothing read, no support requests.
+  void reset() {
+    for (final id in _references.keys) {
+      final i = _competitions.indexWhere((x) => x.id == id);
+      if (i >= 0) {
+        _competitions[i] = _competitions[i].copyWith(
+          verifiedParticipants: _competitions[i].verifiedParticipants - 1,
+        );
+      }
+    }
+    _references.clear();
+    _readNotifications.clear();
+    _tickets.clear();
+    _messages.clear();
+  }
+
+  void _join(String competitionId, String reference) {
+    final i = _competitions.indexWhere((x) => x.id == competitionId);
+    if (i < 0) return;
+    _references[competitionId] = reference;
+    _competitions[i] = _competitions[i].copyWith(
+      verifiedParticipants: _competitions[i].verifiedParticipants + 1,
+    );
+  }
 
   static const _rules =
       'DEMONSTRATION ONLY. This competition is not real and no prize will be '
@@ -175,11 +219,8 @@ class DemoContent implements CompetitionRepository, SupportRepository {
     }
     final n = _references.length + 1;
     final ref = 'CO-DEMO-${n.toString().padLeft(4, '2')}';
-    _references[competitionId] = ref;
-    final i = _competitions.indexWhere((x) => x.id == competitionId);
-    _competitions[i] = _competitions[i].copyWith(
-      verifiedParticipants: _competitions[i].verifiedParticipants + 1,
-    );
+    _join(competitionId, ref);
+    _changed?.call();
     return ref;
   }
 
@@ -258,8 +299,10 @@ class DemoContent implements CompetitionRepository, SupportRepository {
   ];
 
   @override
-  Future<void> markNotificationsRead([List<String>? ids]) async =>
-      _readNotifications.addAll(ids ?? _notifications.map((n) => n.id));
+  Future<void> markNotificationsRead([List<String>? ids]) async {
+    _readNotifications.addAll(ids ?? _notifications.map((n) => n.id));
+    _changed?.call();
+  }
 
   @override
   String? imageUrl(String? path) => null;

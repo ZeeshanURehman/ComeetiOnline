@@ -41,6 +41,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final flow = ref.watch(otpFlowProvider);
     return AuthScaffold(
       title: l10n.signInTitle,
+      tab: AuthTab.signIn,
       intro: l10n.signInIntro,
       children: [
         Form(

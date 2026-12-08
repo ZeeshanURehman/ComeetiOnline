@@ -5,7 +5,8 @@ import '../../core/theme/app_theme.dart';
 import '../../data/session/session_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// Frame for the registration steps: title, "Step n of 3" and sign out.
+/// Frame for the registration steps: title, sign out and a three-part
+/// progress bar (Details, Photo, Identity) with "Step n of 3".
 class SetupScaffold extends ConsumerWidget {
   const SetupScaffold({
     super.key,
@@ -25,7 +26,13 @@ class SetupScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final names = [
+      l10n.setupStepDetails,
+      l10n.setupStepPhoto,
+      l10n.setupStepIdentity,
+    ];
     return Scaffold(
+      backgroundColor: ZyvoColors.white,
       appBar: AppBar(
         leading: leading,
         automaticallyImplyLeading: false,
@@ -38,26 +45,63 @@ class SetupScaffold extends ConsumerWidget {
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(28),
+          preferredSize: const Size.fromHeight(78),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               Spacing.screen,
               0,
               Spacing.screen,
-              Spacing.s,
+              Spacing.m,
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l10n.setupStep(step, totalSteps),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: AppTypography.caption,
                 ),
-                const SizedBox(width: Spacing.m),
-                Expanded(
+                const SizedBox(height: Spacing.xs),
+                Semantics(
                   child: ExcludeSemantics(
-                    child: LinearProgressIndicator(
-                      value: step / totalSteps,
-                      borderRadius: BorderRadius.circular(4),
+                    child: Row(
+                      children: [
+                        for (var i = 1; i <= totalSteps; i++) ...[
+                          if (i > 1) const SizedBox(width: Spacing.s),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AnimatedContainer(
+                                  duration: AppDurations.medium,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: i <= step
+                                        ? ZyvoColors.maroon
+                                        : ZyvoColors.sage,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.pill,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: Spacing.xs),
+                                Text(
+                                  names[i - 1],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    color: i == step
+                                        ? ZyvoColors.maroon
+                                        : ZyvoColors.inkSoft,
+                                    fontWeight: i == step
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),

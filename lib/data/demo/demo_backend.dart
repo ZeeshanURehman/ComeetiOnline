@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/format/formatters.dart';
+import '../../core/storage/preferences.dart';
 import '../account/account_repository.dart';
 import '../auth/phone_auth_repository.dart';
 import '../registration/registration_models.dart';
@@ -16,9 +19,11 @@ import '../session/session.dart';
 import '../session/session_repository.dart';
 import 'demo_content.dart';
 
-/// In-memory stand-in for Supabase, used by dev builds that have no backend
-/// configured. Nothing is stored or sent anywhere; every value is fictional.
-/// The verification code is always [demoCode]. In staging and prod builds it
+/// Stand-in for Supabase, used by builds that have no backend configured
+/// (the demonstration app). Nothing is sent anywhere: state is kept on the
+/// device only, so a demo account and its entries survive a restart, and
+/// every value is fictional. No WhatsApp message is ever sent; the
+/// verification code is always [demoCode]. In staging and prod builds it
 /// refuses to sign anyone in.
 class DemoBackend
     implements
@@ -26,10 +31,16 @@ class DemoBackend
         PhoneAuthRepository,
         RegistrationRepository,
         AccountRepository {
-  DemoBackend({required this.enabled});
+  DemoBackend({required this.enabled, SharedPreferences? prefs})
+    : _prefs = prefs {
+    _load();
+  }
 
   /// Demo competitions, results, notifications and support tickets.
-  late final DemoContent content = DemoContent(() => _session);
+  late final DemoContent content = DemoContent(() => _session, _save);
+
+  static const storageKey = 'zyvo_demo_state_v1';
+  final SharedPreferences? _prefs;
 
   static const demoCode = '123456';
 
@@ -38,7 +49,12 @@ class DemoBackend
   final Map<String, Uint8List> _avatars = {};
   final List<IdentitySubmission> _submissions = [];
   Session? _session;
+
+  /// The demo account on this device, kept after logging out so the same
+  /// number can sign in again (journey B).
+  Session? _account;
   String? _pendingName;
+  bool _pendingCreate = true;
 
   /// Number of CNIC uploads received (for tests and the dev controls).
   int get cnicUploads => _uploads;
@@ -47,7 +63,97 @@ class DemoBackend
 
   void _set(Session? session) {
     _session = session;
+    if (session != null) _account = session;
+    _save();
     _changes.add(null);
+  }
+
+  // Device storage (fictional data only) --------------------------------------
+
+  void _save() {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    final a = _account;
+    final avatar = a?.avatarPath == null ? null : _avatars[a!.avatarPath];
+    unawaited(
+      prefs.setString(
+        storageKey,
+        jsonEncode({
+          'signedIn': _session != null,
+          if (a != null)
+            'account': {
+              'userId': a.userId,
+              'fullName': a.fullName,
+              'phone': a.whatsappNumber,
+              'status': a.status.wireName,
+              'avatarPath': a.avatarPath,
+              'terms': a.acceptedTermsVersion,
+            },
+          if (avatar != null) 'avatar': base64Encode(avatar),
+          'submissions': [
+            for (final x in _submissions)
+              {
+                'attempt': x.attemptNo,
+                'status': x.status.name,
+                'reason': x.rejectionReason?.name,
+              },
+          ],
+          'content': content.toJson(),
+        }),
+      ),
+    );
+  }
+
+  void _load() {
+    final raw = _prefs?.getString(storageKey);
+    if (raw == null) return;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final a = j['account'] as Map<String, dynamic>?;
+      if (a != null) {
+        _account = Session(
+          userId: a['userId'] as String,
+          fullName: a['fullName'] as String,
+          whatsappNumber: a['phone'] as String,
+          status: AccountStatus.fromWire(a['status'] as String),
+          avatarPath: a['avatarPath'] as String?,
+          acceptedTermsVersion: a['terms'] as String?,
+        );
+        final avatar = j['avatar'] as String?;
+        if (avatar != null && _account!.avatarPath != null) {
+          _avatars[_account!.avatarPath!] = base64Decode(avatar);
+        }
+        if (j['signedIn'] == true) _session = _account;
+      }
+      for (final x in (j['submissions'] as List? ?? const [])) {
+        final m = x as Map<String, dynamic>;
+        final reason = m['reason'] as String?;
+        _submissions.add(
+          IdentitySubmission(
+            attemptNo: m['attempt'] as int,
+            status: ReviewStatus.values.byName(m['status'] as String),
+            rejectionReason: reason == null
+                ? null
+                : RejectionReason.values.byName(reason),
+          ),
+        );
+      }
+      content.restore(j['content'] as Map<String, dynamic>? ?? const {});
+    } on Object {
+      // Unreadable demo data: start again with a clean demo.
+      _account = null;
+      _session = null;
+      _submissions.clear();
+      _avatars.clear();
+      unawaited(_prefs?.remove(storageKey));
+    }
+  }
+
+  /// Starts a fresh demo account, forgetting the previous one's data.
+  void _resetAccountData() {
+    _avatars.clear();
+    _submissions.clear();
+    content.reset();
   }
 
   // SessionRepository ---------------------------------------------------------
@@ -79,6 +185,7 @@ class DemoBackend
       );
     }
     _pendingName = fullName?.trim();
+    _pendingCreate = createAccount;
   }
 
   @override
@@ -93,6 +200,16 @@ class DemoBackend
         kind: FailureKind.invalidCode,
       );
     }
+    // Signing in with the number of the demo account on this device
+    // restores it, with its entries.
+    final existing = _account;
+    if (!_pendingCreate &&
+        existing != null &&
+        existing.whatsappNumber == e164) {
+      _set(existing);
+      return;
+    }
+    _resetAccountData();
     final name = _pendingName ?? '';
     _set(
       Session(
@@ -191,8 +308,8 @@ class DemoBackend
   @override
   Future<void> deleteAccount() async {
     _requireSession();
-    _avatars.clear();
-    _submissions.clear();
+    _resetAccountData();
+    _account = null;
     _set(null);
   }
 
@@ -216,6 +333,10 @@ class DemoBackend
       ),
     );
   }
+
+  /// Approves the pending sample CNIC, as staff would. Offered on the
+  /// account status screen of demonstration builds only.
+  void approveSampleReview() => simulateReview(approve: true);
 
   /// Simulates the staff decision on a pending CNIC.
   void simulateReview({required bool approve, RejectionReason? reason}) {
@@ -252,7 +373,10 @@ class DemoBackend
 }
 
 final demoBackendProvider = Provider<DemoBackend>(
-  (ref) => DemoBackend(enabled: ref.watch(appConfigProvider).showDevTools),
+  (ref) => DemoBackend(
+    enabled: ref.watch(appConfigProvider).showDevTools,
+    prefs: ref.watch(sharedPreferencesProvider),
+  ),
 );
 
 /// True when the app runs on [DemoBackend] (no Supabase settings).

@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// The Zyvo wordmark: lowercase "zyvo" in signature maroon with the sage
-/// accent dot from the app icon.
+/// The Zyvo wordmark: lowercase "zyvo." in signature maroon, as in the
+/// approved storyboard (the native splash uses the same artwork).
 class ZyvoWordmark extends StatelessWidget {
   const ZyvoWordmark({
     super.key,
@@ -19,47 +19,42 @@ class ZyvoWordmark extends StatelessWidget {
     return Semantics(
       label: 'Zyvo',
       excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'zyvo',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              fontFamily: AppTypography.family,
-              fontSize: size,
-              fontWeight: FontWeight.w800,
-              color: color,
-              letterSpacing: -size * 0.04,
-              height: 1,
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(top: size * 0.12, left: size * 0.04),
-            child: Container(
-              width: size * 0.2,
-              height: size * 0.2,
-              decoration: BoxDecoration(
-                color: ZyvoColors.sage,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ZyvoColors.sageDeep,
-                  width: size * 0.02,
+      child: Builder(
+        builder: (context) {
+          final style = TextStyle(
+            fontFamily: AppTypography.family,
+            fontSize: size,
+            fontWeight: FontWeight.w800,
+            color: color,
+            letterSpacing: -size * 0.04,
+            height: 1,
+          );
+          // The full stop sits tight against the "o", as in the logo.
+          return Text.rich(
+            TextSpan(
+              text: 'zyv',
+              children: [
+                TextSpan(
+                  text: 'o',
+                  style: TextStyle(letterSpacing: -size * 0.1),
                 ),
-              ),
+                const TextSpan(text: '.'),
+              ],
             ),
-          ),
-        ],
+            textScaler: TextScaler.noScaling,
+            style: style,
+          );
+        },
       ),
     );
   }
 }
 
 class ZyvoTagline extends StatelessWidget {
-  const ZyvoTagline({super.key, this.fontSize = 15});
+  const ZyvoTagline({super.key, this.fontSize = 15, this.color});
 
   final double fontSize;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +62,9 @@ class ZyvoTagline extends StatelessWidget {
       'Expect Extraordinary.',
       style: AppTypography.support.copyWith(
         fontSize: fontSize,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        color: ZyvoColors.inkSoft,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.1,
+        color: color ?? ZyvoColors.maroon.withValues(alpha: 0.88),
       ),
     );
   }

@@ -48,7 +48,8 @@ abstract final class AppShadows {
   ];
 
   static const navBar = [
-    BoxShadow(color: Color(0x0D514047), blurRadius: 20, offset: Offset(0, -4)),
+    BoxShadow(color: Color(0x1A6E2438), blurRadius: 28, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x0A514047), blurRadius: 6, offset: Offset(0, 1)),
   ];
 
   /// Floor shadow under floating illustrations.

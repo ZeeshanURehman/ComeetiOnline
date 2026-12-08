@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errors/app_failure.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/zyvo_ui.dart';
 import '../../data/registration/registration_models.dart';
 import '../../data/registration/registration_repository.dart';
 import '../../data/session/session_controller.dart';
@@ -77,12 +78,13 @@ class _BasicDetailsScreenState extends ConsumerState<BasicDetailsScreen> {
       step: 1,
       child: Form(
         key: _form,
-        child: ListView(
+        child: FormPage(
           padding: const EdgeInsets.all(Spacing.screen),
           children: [
-            Text(
-              l10n.detailsIntro,
-              style: Theme.of(context).textTheme.bodyLarge,
+            StepIntro(
+              icon: Icons.person_outline_rounded,
+              title: l10n.detailsTitle,
+              body: l10n.detailsIntro,
             ),
             const SizedBox(height: Spacing.xl),
             TextFormField(
@@ -111,8 +113,9 @@ class _BasicDetailsScreenState extends ConsumerState<BasicDetailsScreen> {
                   children: [
                     TextSpan(
                       text: l10n.termsRead,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
+                      style: const TextStyle(
+                        color: ZyvoColors.maroon,
+                        fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,
                       ),
                       recognizer: TapGestureRecognizer()
@@ -129,7 +132,12 @@ class _BasicDetailsScreenState extends ConsumerState<BasicDetailsScreen> {
             const SizedBox(height: Spacing.xl),
             FilledButton(
               onPressed: _busy ? null : _submit,
-              child: Text(l10n.commonContinue),
+              child: _busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.commonContinue),
             ),
           ],
         ),

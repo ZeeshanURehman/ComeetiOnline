@@ -48,8 +48,10 @@ void main() {
     await tap(tester, find.text('55-inch 4K Smart TV').first);
     expect(find.byType(CompetitionDetailsScreen), findsOneWidget);
     expect(find.text('Rs 150,000'), findsOneWidget);
+    // The main action is pinned under the page; the rules scroll.
+    expect(find.widgetWithText(FilledButton, 'Participate'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.widgetWithText(FilledButton, 'Participate'),
+      find.text('Free to enter. Nothing to buy.'),
       200,
       scrollable: find.byType(Scrollable).last,
     );

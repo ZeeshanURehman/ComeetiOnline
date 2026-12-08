@@ -54,7 +54,7 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(DemoModeBanner), findsOneWidget);
-    expect(find.text('Welcome, Demo'), findsOneWidget);
+    expect(find.text('Hello, Demo'), findsOneWidget);
     expect(container.read(routerProvider).canPop(), isFalse);
 
     final nav = find.byType(NavigationBar);

@@ -76,6 +76,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       key: _form,
       child: AuthScaffold(
         title: l10n.registerTitle,
+        tab: AuthTab.register,
         intro: l10n.registerIntro,
         children: [
           TextFormField(

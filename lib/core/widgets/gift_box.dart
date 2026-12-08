@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'soft_shadow.dart';
 
 /// A white gift box with a maroon satin ribbon, rendered in real 3D:
 /// cuboids are rotated, projected with perspective, back-face culled,
@@ -123,9 +125,10 @@ class GiftBoxPainter extends CustomPainter {
   static const _light = _V(-0.45, 0.85, -0.55);
 
   static const _white = Color(0xFFFFFFFF);
-  static const _whiteShade = Color(0xFFCBC2C6);
-  static const _ribbonShade = Color(0xFF4E1426);
-  static const _interior = Color(0xFFE6DCDF);
+  static const _whiteShade = Color(0xFFD6CCD1);
+  static const _ribbonShade = Color(0xFF52142A);
+  static const _ribbonLight = Color(0xFFC0627C);
+  static const _interior = Color(0xFFEFE6E9);
 
   late double _unit;
   late Offset _origin;
@@ -205,7 +208,7 @@ class GiftBoxPainter extends CustomPainter {
         out.add(_Face(q, _interior, centre.z, opacity, false, isOpening: true));
         continue;
       }
-      final light = (0.62 + 0.38 * math.max(0, n.dot(_light.norm()))).clamp(
+      final light = (0.58 + 0.42 * math.max(0, n.dot(_light.norm()))).clamp(
         0.0,
         1.0,
       );
@@ -235,7 +238,7 @@ class GiftBoxPainter extends CustomPainter {
       const _V(-_half, 0, -_half),
       const _V(_half, _h, _half),
       _white,
-      openTop: lidAngle > 0.08,
+      openTop: lidAngle > 0.08 || lidLift > 0.05,
     );
     _cuboid(
       faces,
@@ -285,34 +288,40 @@ class GiftBoxPainter extends CustomPainter {
 
     // Soft contact shadow on the floor.
     final floor = _project(_world(const _V(0, 0, 0)));
-    final shadowRect = Rect.fromCenter(
-      center: floor.translate(0, size.width * 0.03),
-      width: size.width * 0.78,
-      height: size.width * 0.16,
-    );
-    canvas.drawOval(
-      shadowRect,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            ZyvoColors.ink.withValues(alpha: 0.32),
-            ZyvoColors.ink.withValues(alpha: 0),
-          ],
-        ).createShader(shadowRect),
-    );
+    for (final (w, h, a) in [(0.95, 0.2, 0.2), (0.62, 0.1, 0.3)]) {
+      paintSoftShadow(
+        canvas,
+        center: floor.translate(0, size.width * 0.015),
+        width: size.width * w,
+        height: size.width * h,
+        color: ZyvoColors.maroonDeep.withValues(alpha: a),
+      );
+    }
 
     faces.sort((a, b) => b.depth.compareTo(a.depth));
     final edge = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = const Color(0x14514047);
+      ..strokeWidth = math.max(0.6, size.width * 0.003)
+      ..color = const Color(0x12514047);
     for (final f in faces) {
-      final path = Path()..addPolygon(f.points.map(_project).toList(), true);
-      canvas.drawPath(
-        path,
-        Paint()..color = f.color.withValues(alpha: f.opacity),
-      );
-      if (!f.isRibbon) canvas.drawPath(path, edge);
+      final pts = f.points.map(_project).toList();
+      final path = Path()..addPolygon(pts, true);
+      canvas.drawPath(path, _facePaint(f, pts));
+      if (!f.isRibbon) {
+        canvas.drawPath(path, edge);
+        // Soft specular line along the upper edge of lit faces.
+        if (!f.isOpening && f.color.computeLuminance() > 0.8) {
+          final top = _upperEdge(pts);
+          canvas.drawLine(
+            top.$1,
+            top.$2,
+            Paint()
+              ..strokeWidth = math.max(0.8, size.width * 0.004)
+              ..strokeCap = StrokeCap.round
+              ..color = Colors.white.withValues(alpha: 0.9 * f.opacity),
+          );
+        }
+      }
     }
 
     if (glow > 0.01) {
@@ -321,6 +330,72 @@ class GiftBoxPainter extends CustomPainter {
       }
     }
     if (bow > 0.01) _paintBow(canvas, size);
+  }
+
+  /// Studio shading for a face: white card gets a soft top-to-bottom
+  /// falloff (ambient occlusion near the floor); the satin ribbon gets a
+  /// bright sheen across its width.
+  Paint _facePaint(_Face f, List<Offset> pts) {
+    final a = f.opacity;
+    if (f.isOpening) {
+      final b = (Path()..addPolygon(pts, true)).getBounds();
+      return Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFFD9CDD2).withValues(alpha: a),
+            f.color.withValues(alpha: a),
+          ],
+        ).createShader(b);
+    }
+    if (f.isRibbon) {
+      // Across the band: the two shorter opposite edges give its width.
+      final e01 = (pts[1] - pts[0]).distance;
+      final e12 = (pts[2] - pts[1]).distance;
+      final (from, to) = e01 < e12 ? (pts[0], pts[1]) : (pts[1], pts[2]);
+      final dark = Color.lerp(_ribbonShade, f.color, 0.55)!;
+      final light = Color.lerp(f.color, _ribbonLight, 0.55)!;
+      return Paint()
+        ..shader = ui.Gradient.linear(
+          from,
+          to,
+          [
+            dark.withValues(alpha: a),
+            light.withValues(alpha: a),
+            f.color.withValues(alpha: a),
+            dark.withValues(alpha: a),
+          ],
+          const [0, 0.35, 0.65, 1],
+        );
+    }
+    final b = (Path()..addPolygon(pts, true)).getBounds();
+    final top = Color.lerp(f.color, Colors.white, 0.35)!;
+    final bottom = Color.lerp(f.color, const Color(0xFFC9BCC2), 0.28)!;
+    return Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          top.withValues(alpha: a),
+          bottom.withValues(alpha: a),
+        ],
+      ).createShader(b);
+  }
+
+  /// The edge of a projected quad that is highest on screen.
+  (Offset, Offset) _upperEdge(List<Offset> pts) {
+    var best = (pts[0], pts[1]);
+    var bestY = double.infinity;
+    for (var i = 0; i < pts.length; i++) {
+      final p = pts[i], q = pts[(i + 1) % pts.length];
+      final y = (p.dy + q.dy) / 2;
+      if (y < bestY) {
+        bestY = y;
+        best = (p, q);
+      }
+    }
+    return best;
   }
 
   /// Warm light inside the opening and a soft beam rising from it.
@@ -354,8 +429,8 @@ class GiftBoxPainter extends CustomPainter {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            ZyvoColors.champagne.withValues(alpha: 0.75 * g),
-            const Color(0xFFFFF6E6).withValues(alpha: 0.35 * g),
+            ZyvoColors.champagne.withValues(alpha: 0.55 * g),
+            const Color(0xFFFFF6E6).withValues(alpha: 0.22 * g),
             const Color(0xFFFFF6E6).withValues(alpha: 0),
           ],
         ).createShader(beam.getBounds()),
@@ -364,80 +439,145 @@ class GiftBoxPainter extends CustomPainter {
 
   void _paintBow(Canvas canvas, Size size) {
     final top = _project(_world(_lid(const _V(0, _h + _lidH + 0.01, 0))));
-    final s = size.width * 0.13;
+    final s = size.width * 0.14;
     final loosen = bowLoosen.clamp(0.0, 1.0);
     final alpha = bow.clamp(0.0, 1.0);
-    final fill = Paint()..color = ZyvoColors.maroon.withValues(alpha: alpha);
-    final deep = Paint()
-      ..color = ZyvoColors.maroonDeep.withValues(alpha: alpha);
-    final sheen = Paint()..color = Colors.white.withValues(alpha: 0.22 * alpha);
+    Color c(Color x, [double k = 1]) => x.withValues(alpha: alpha * k);
 
-    // Tails: slip loose and fall away down the sides as the bow unties.
+    // Tails: satin strips with notched ends that slip down the sides as the
+    // bow unties.
     for (final side in [-1.0, 1.0]) {
       final wave = 0.25 * math.sin(loosen * math.pi);
+      final p0 = top;
+      final p1 = top.translate(
+        side * s * (0.45 + 0.3 * loosen),
+        s * (0.45 + 0.25 * loosen),
+      );
+      final p2 = top.translate(
+        side * s * (0.8 + 0.4 * loosen + wave),
+        s * (0.55 + 0.9 * loosen),
+      );
+      final end = top.translate(
+        side * s * (1.0 + 0.5 * loosen),
+        s * (1.15 + 1.3 * loosen),
+      );
+      final w = s * 0.17;
       final tail = Path()
-        ..moveTo(top.dx, top.dy)
-        ..cubicTo(
-          top.dx + side * s * (0.4 + 0.3 * loosen),
-          top.dy + s * (0.5 + 0.2 * loosen),
-          top.dx + side * s * (0.9 + 0.4 * loosen + wave),
-          top.dy + s * (0.4 + 0.9 * loosen),
-          top.dx + side * s * (1.1 + 0.5 * loosen),
-          top.dy + s * (1.0 + 1.3 * loosen),
-        );
+        ..moveTo(p0.dx - w * 0.6, p0.dy)
+        ..cubicTo(p1.dx - w, p1.dy, p2.dx - w, p2.dy, end.dx - w, end.dy)
+        ..lineTo(end.dx, end.dy - w * 0.7) // notch
+        ..lineTo(end.dx + w, end.dy)
+        ..cubicTo(p2.dx + w, p2.dy, p1.dx + w, p1.dy, p0.dx + w * 0.6, p0.dy)
+        ..close();
       canvas.drawPath(
         tail,
         Paint()
+          ..shader = ui.Gradient.linear(p0, end, [
+            c(ZyvoColors.maroon),
+            c(ZyvoColors.maroonDeep),
+          ]),
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(p0.dx, p0.dy)
+          ..cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, end.dx, end.dy - w * 0.7),
+        Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = s * 0.28
-          ..strokeCap = StrokeCap.round
-          ..color = ZyvoColors.maroonDeep.withValues(alpha: alpha),
+          ..strokeWidth = w * 0.35
+          ..color = c(_ribbonLight, 0.45),
       );
     }
 
-    // Loops: open up and rotate apart as the bow unties.
+    // Loops: full satin loops with an inner fold, opening and rotating
+    // apart as the bow unties.
     for (final side in [-1.0, 1.0]) {
       canvas.save();
       canvas.translate(top.dx, top.dy);
-      canvas.rotate(side * (0.45 + 0.35 * loosen));
-      final w = s * (1.0 - 0.25 * loosen);
+      canvas.rotate(side * (0.38 + 0.35 * loosen));
+      final w = s * (1.08 - 0.25 * loosen);
       final loop = Path()
         ..moveTo(0, 0)
         ..cubicTo(
-          side * w * 0.3,
-          -w * 0.9,
-          side * w * 1.25,
-          -w * 0.75,
-          side * w * 1.05,
+          side * w * 0.25,
+          -w * 1.0,
+          side * w * 1.35,
+          -w * 0.85,
+          side * w * 1.12,
           -w * 0.12,
         )
-        ..cubicTo(side * w * 0.9, w * 0.25, side * w * 0.35, w * 0.15, 0, 0)
+        ..cubicTo(side * w * 0.95, w * 0.3, side * w * 0.35, w * 0.18, 0, 0)
         ..close();
-      canvas.drawPath(loop, fill);
-      final inner = Path()
-        ..moveTo(side * w * 0.2, -w * 0.12)
+      final bounds = loop.getBounds();
+      canvas.drawPath(
+        loop,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(side * 0.1, -0.35),
+            radius: 0.9,
+            colors: [
+              c(_ribbonLight),
+              c(ZyvoColors.maroon),
+              c(ZyvoColors.maroonDeep),
+            ],
+            stops: const [0, 0.45, 1],
+          ).createShader(bounds),
+      );
+      // The inside of the loop, seen through its opening.
+      final fold = Path()
+        ..moveTo(side * w * 0.18, -w * 0.08)
         ..cubicTo(
           side * w * 0.4,
+          -w * 0.62,
+          side * w * 0.95,
           -w * 0.55,
-          side * w * 0.85,
-          -w * 0.5,
-          side * w * 0.8,
-          -w * 0.2,
-        );
+          side * w * 0.9,
+          -w * 0.18,
+        )
+        ..cubicTo(
+          side * w * 0.75,
+          w * 0.05,
+          side * w * 0.4,
+          w * 0.05,
+          side * w * 0.18,
+          -w * 0.08,
+        )
+        ..close();
+      canvas.save();
+      canvas.scale(0.82);
+      canvas.drawPath(fold, Paint()..color = c(_ribbonShade, 0.38));
+      canvas.restore();
+      // Satin highlight along the top of the loop.
       canvas.drawPath(
-        inner,
+        Path()
+          ..moveTo(side * w * 0.15, -w * 0.45)
+          ..quadraticBezierTo(
+            side * w * 0.6,
+            -w * 0.95,
+            side * w * 1.1,
+            -w * 0.5,
+          ),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = s * 0.06
-          ..color = ZyvoColors.maroonDeep.withValues(alpha: 0.6 * alpha),
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = w * 0.09
+          ..color = Colors.white.withValues(alpha: 0.35 * alpha),
       );
-      canvas.drawCircle(Offset(side * w * 0.55, -w * 0.55), s * 0.08, sheen);
       canvas.restore();
     }
-    canvas.drawCircle(
-      top.translate(0, -s * 0.05),
-      s * 0.22 * (1 - 0.3 * loosen),
-      deep,
+    // Knot.
+    final knot = Rect.fromCenter(
+      center: top.translate(0, -s * 0.05),
+      width: s * 0.5 * (1 - 0.3 * loosen),
+      height: s * 0.42 * (1 - 0.3 * loosen),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(knot, Radius.circular(s * 0.16)),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [c(ZyvoColors.maroonSoft), c(ZyvoColors.maroonDeep)],
+        ).createShader(knot),
     );
   }
 
