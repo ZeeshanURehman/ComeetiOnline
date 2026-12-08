@@ -1,7 +1,7 @@
-# Zyvo — Phase 2 report: frontend completion, visual refinement and QA
+# Zyvo Frontend v0.1 — development report for acceptance testing
 
-Branch `restructure/prize-platform` (pull request not merged). Phase 2 code commit: `d220666`.
-Preview images: [`docs/zyvo-previews/`](zyvo-previews/). CI and APK status: section 9.
+Branch `restructure/prize-platform`. Pull request not merged. App code: commit `d220666`; later commits change documents only.
+Status: **stopped at the user acceptance testing milestone.** CI and APK: section 9. Previews: [`docs/zyvo-previews/index.html`](zyvo-previews/index.html).
 
 ## 1. Summary
 
@@ -10,7 +10,9 @@ Preview images: [`docs/zyvo-previews/`](zyvo-previews/). CI and APK status: sect
 - Real identity collection is locked off in code.
 - The test suite grew from 69 to 99 tests, all passing.
 
-**References received.** Only one of the two references reached me: the Master UI/UX Storyboard. It was not attached to the chat; I found it in the Downloads folder (`a_clean_ui_concept_mockup_collage_on_a_soft_off_wh.png`). The Signature Gift Animation Storyboard was not found anywhere. The splash was refined against the master storyboard's splash frame and the written brief. Please send the animation storyboard for a frame-by-frame comparison.
+**References received.** Only one of the two references has reached me: the Master UI/UX Storyboard. It was not attached to the chat; I found it in the Downloads folder (`a_clean_ui_concept_mockup_collage_on_a_soft_off_wh.png`).
+
+**Outstanding: gift animation comparison.** The Signature Gift Animation Storyboard has still not arrived. It was not attached to the latest message, and after you chose to save it, no new image appeared in Downloads, Pictures, Desktop or the project folder. The frame-by-frame comparison and any resulting corrections are therefore **not done**. The splash follows the master storyboard's splash frame and the written brief. To finish this item, save the storyboard image into the project folder or Downloads and say so.
 
 ## 2. Visual gap analysis against the master storyboard
 
@@ -166,18 +168,29 @@ No real message is sent, and nothing leaves the device.
 | Commit | Run | Result |
 |---|---|---|
 | `d9fc08e` | [47995591340](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995591340) | Cancelled automatically when `dbdc525` was pushed 2 minutes later. Not a failure. |
-| `dbdc525` | [47995714636](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995714636) | **Success**, all 6 jobs: analyze/guard/test, Android build, database, functions, admin, admin end-to-end. |
-| `d220666` (phase 2) | See the final message for this run's verified status. | — |
+| `dbdc525` | [47995714636](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995714636) | Success, 6 of 6 jobs. APK artifact produced (phase 1 code). |
+| `d220666` | [48003154181](https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/48003154181) | **Success, 6 of 6 jobs.** APK artifact produced. This is the v0.1 app. |
+| Later commits | none | Documents only, marked `[skip ci]`. They change no app code, so they have no run of their own. |
 
-APK from run 47995714636 (phase 1 code, `dbdc525`):
+Jobs in run 48003154181, all successful:
 
-- Artifact: `zyvo-dev-debug-apk`, 96,713,781 bytes (about 97 MB) as stored by GitHub. The APK inside was not measured separately.
-- Inside: `app-dev-debug.apk`, build variant `devDebug`, package `com.zee.comeetionline.dev`.
-- Download: <https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/47995714636/artifacts/16139248243> (needs a GitHub login with access to the repository; kept 14 days).
+| Job | Result |
+|---|---|
+| Analyze, guard and test (static analysis and the 99 Flutter tests) | Success |
+| Build Android (dev, debug) | Success |
+| Database (migrations, security tests) | Success |
+| Edge Functions | Success |
+| Admin dashboard (lint, types, unit tests, build) | Success |
+| Admin dashboard end-to-end | Success |
 
-**To get the phase 2 APK:** open the pull request's Checks tab, open the run for the latest commit, scroll to Artifacts, download `zyvo-dev-debug-apk`, unzip it, and install `app-dev-debug.apk` on an Android phone (allow installing from unknown sources).
+**Zyvo Frontend v0.1 APK**
 
-The APK cannot be built on this machine (Gradle fails to start locally), so CI is the only source.
+- Artifact: `zyvo-dev-debug-apk`, 96,818,247 bytes (about 97 MB) as stored by GitHub. The APK inside was not measured separately.
+- File inside: `app-dev-debug.apk`. Build variant: `devDebug`. Package: `com.zee.comeetionline.dev`. App name: "Zyvo Dev". Commit: `d220666`.
+- Download: <https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/48003154181/artifacts/16143260398>. It needs a GitHub login with access to the repository. GitHub keeps it for 14 days from the build (8 December 2026).
+- Install: unzip the download, copy `app-dev-debug.apk` to an Android phone, and install it (allow installing from unknown sources).
+
+The APK cannot be built on this machine (Gradle fails to start locally), so CI is the only source. PR Auto-fix was not enabled.
 
 ## 10. Test results (local, Flutter 3.47.9)
 
@@ -242,6 +255,8 @@ Screen inventory (`docs/zyvo-previews/screen_NN_*.jpg`):
 
 Other files: `splash_frames.gif`, `splash_sheet.jpg`, `gift_states.jpg`, `prizes.jpg`, `sample_cnic_front.jpg`, `sample_cnic_back.jpg`, `sample_avatar.jpg`.
 
+All of these are gathered on one page: [`docs/zyvo-previews/index.html`](zyvo-previews/index.html), also published as a private page (link in the hand-over message).
+
 Renderer limitations visible in the previews:
 
 - Photos and the sample images do not decode in the test renderer, so avatars and CNIC thumbnails appear empty. The sample images are exported separately.
@@ -251,7 +266,8 @@ Renderer limitations visible in the previews:
 
 - Nothing has run on an emulator or phone. Animation smoothness, the 60 FPS target, the native splash hand-over and the launcher icon are unverified on a device.
 - Product imagery is illustrative (section 6).
-- The gift animation storyboard was not received (section 1).
+- The gift animation storyboard was not received, so the frame-by-frame splash comparison is outstanding (section 1).
+- The offline journeys are verified by automated tests, not by hand on a phone. The CI-built APK itself has not been installed or opened by anyone yet.
 - The demo backend allows sign-in only in dev-flavour builds. A staging or production build without a backend refuses sign-in by design.
 - The profile picture step still offers the camera and gallery. This is a profile photo, not an identity document; the demo also offers a sample picture.
 - Tile height leaves some empty space at normal text size, so that it does not overflow at large text sizes.
@@ -272,4 +288,6 @@ Renderer limitations visible in the previews:
 
 ## 14. Acceptance gate
 
-The pull request has not been merged and no backend work was started. Acceptance waits on your review of the installed APK on a device.
+Development has stopped at the user acceptance testing milestone. The pull request has not been merged. No backend work, new functionality or further redesign was started. PR Auto-fix is off. Acceptance waits on the product owner and QA lead installing the v0.1 APK and testing the journeys on a device.
+
+One item from the latest instructions is open: the gift animation storyboard comparison (section 1).

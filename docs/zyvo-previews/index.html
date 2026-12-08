@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zyvo Frontend v0.1 Preview</title>
+<meta name="claude:search" content="Acceptance preview of the Zyvo Android app frontend, version 0.1. It shows the animated gift splash, 34 app screens grouped by user journey, the product illustrations and sample identity images, with install and demo sign-in steps. A light page in maroon, white and soft sage. Also a screen inventory or visual QA sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Zyvo is a light-only brand: one theme by choice.
+     Layout: a reading column for text, full-width grids of phone frames for screens. */
+  color-scheme: light;
+  --maroon: #8C3048; --maroon-deep: #6E2438; --sage: #DFEBE0; --porcelain: #F7F8F5;
+  --blush: #F5E8EC; --ink: #3F3237; --ink-soft: #6B6266; --line: #EAE4E6; --white: #FFFFFF;
+  --success: #2F6B50;
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--porcelain); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 72px; }
+header { background: var(--white); border-bottom: 1px solid var(--line); }
+header .wrap { padding-top: 36px; padding-bottom: 28px; }
+.mark { font-weight: 800; font-size: 44px; letter-spacing: -0.04em; color: var(--maroon); line-height: 1; }
+.tag { color: var(--maroon); font-weight: 500; margin: 6px 0 20px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; font-weight: 800; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; font-weight: 700; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0 0 6px; font-weight: 700; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.lede { color: var(--ink-soft); margin-bottom: 18px; }
+a { color: var(--maroon); font-weight: 600; }
+a:focus-visible { outline: 3px solid var(--maroon); outline-offset: 3px; border-radius: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--sage); color: var(--success); }
+.chip.warn { background: var(--blush); color: var(--maroon-deep); }
+.chip code { font: inherit; font-variant-numeric: tabular-nums; }
+section { margin-top: 48px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--white); border-radius: 20px; padding: 20px; box-shadow: 0 6px 18px rgba(110, 36, 56, 0.07); }
+.card ol, .card ul { margin: 0; padding-left: 20px; }
+.card li { margin-bottom: 6px; }
+.splash { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 20px; align-items: start; }
+.splash img, .wide img { max-width: 100%; height: auto; display: block; border-radius: 20px; background: var(--white); box-shadow: 0 6px 18px rgba(110, 36, 56, 0.07); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 16px; }
+.phone { margin: 0; }
+.phone img { width: 100%; height: auto; display: block; border-radius: 22px; background: var(--white); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(110, 36, 56, 0.09); }
+.phone figcaption, .wide figcaption { font-size: 13px; color: var(--ink-soft); margin-top: 8px; font-weight: 500; }
+.wide { margin: 0 0 20px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.note { background: var(--sage); border-radius: 14px; padding: 14px 16px; max-width: 80ch; }
+.note.warn { background: var(--blush); }
+.table { overflow-x: auto; background: var(--white); border-radius: 20px; box-shadow: 0 6px 18px rgba(110, 36, 56, 0.07); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+th { font-weight: 700; background: var(--porcelain); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; color: var(--ink-soft); width: 2.5em; }
+@media (max-width: 640px) { .splash { grid-template-columns: 1fr; } .mark { font-size: 36px; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="mark">zyvo.</div>
+  <div class="tag">Expect Extraordinary.</div>
+  <h1>Frontend v0.1 for acceptance testing</h1>
+  <p class="lede">Android app, offline demonstration build. Everything shown is fictional demo data; no real prizes, payments or identity documents.</p>
+  <div class="chips">
+    <span class="chip">App code: commit <code>d220666</code></span>
+    <span class="chip">CI passed, 6 of 6 jobs</span>
+    <span class="chip">APK built</span>
+    <span class="chip">99 automated tests pass</span>
+    <span class="chip warn">Not yet run on a phone</span>
+    <span class="chip warn">Pull request not merged</span>
+  </div>
+</div></header>
+<div class="wrap">
+
+<section>
+  <h2>Install and sign in</h2>
+  <p class="lede">The APK comes from the automated build. Downloading needs a GitHub login with access to the repository.</p>
+  <div class="cards">
+    <div class="card"><h3>Get the APK</h3><ol>
+      <li>Open the <a href="https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/48003154181/artifacts/16143260398">zyvo-dev-debug-apk download</a> (from <a href="https://github.com/ZeeshanURehman/ComeetiOnline/actions/runs/48003154181">build run 48003154181</a>).</li>
+      <li>Unzip it. Inside is <strong>app-dev-debug.apk</strong>.</li>
+      <li>Copy it to an Android phone and install it, allowing installs from unknown sources.</li>
+      <li>The app appears as <strong>Zyvo Dev</strong>. It needs no internet connection.</li>
+    </ol></div>
+    <div class="card"><h3>Quick sign-in</h3><ol>
+      <li>Go through or skip the three intro pages, then choose <strong>I already have an account</strong>.</li>
+      <li>Under Developer preview, tap <strong>Continue as approved demo user</strong>.</li>
+      <li>You land on Home with all four tabs.</li>
+    </ol></div>
+    <div class="card"><h3>Full first-time journey</h3><ol>
+      <li>Choose <strong>Create account</strong>. Enter any name and any Pakistani mobile number, for example 0300 1234567.</li>
+      <li>The code is <strong>123456</strong>. No message is sent.</li>
+      <li>Tap <strong>Use a sample picture (demo)</strong>, then go through the sample CNIC steps.</li>
+      <li>On Verification in progress, tap <strong>Approve sample review (demo)</strong>.</li>
+    </ol></div>
+  </div>
+</section>
+
+<section>
+  <h2>Gift splash animation</h2>
+  <p class="lede">3.0 seconds on first launch, 1.6 seconds for returning users, a still frame with reduced motion. A tap skips it.</p>
+  <div class="splash">
+    <figure class="wide"><img src="splash_frames.gif" alt="Animated preview of the gift splash: the wordmark rises, the gift turns, the ribbon unties, the lid lifts with light and confetti" width="390" height="844"><figcaption>Eleven rendered frames, played in order. The app animates smoothly between them.</figcaption></figure>
+    <figure class="wide"><img src="splash_sheet.jpg" alt="The same eleven splash frames laid out side by side" loading="lazy"><figcaption>The same frames side by side, from the first frame to the fade.</figcaption></figure>
+  </div>
+  <p class="note warn"><strong>Still to do:</strong> the frame-by-frame comparison with the Signature Gift Animation Storyboard. That storyboard has not reached the developer, so the splash follows the master storyboard's splash frame and the written brief.</p>
+</section>
+
+<section><h2>First launch and sign-in</h2><p class="lede">What a new or returning tester sees before signing in.</p><div class="grid"><figure class="phone"><img src="screen_01_onboarding_1.jpg" alt="Onboarding 1 screen" loading="lazy" width="430" height="932"><figcaption>Onboarding 1</figcaption></figure><figure class="phone"><img src="screen_02_onboarding_2.jpg" alt="Onboarding 2 screen" loading="lazy" width="430" height="932"><figcaption>Onboarding 2</figcaption></figure><figure class="phone"><img src="screen_03_onboarding_3.jpg" alt="Onboarding 3 screen" loading="lazy" width="430" height="932"><figcaption>Onboarding 3</figcaption></figure><figure class="phone"><img src="screen_04_sign_in.jpg" alt="Log in screen" loading="lazy" width="430" height="932"><figcaption>Log in</figcaption></figure><figure class="phone"><img src="screen_05_register.jpg" alt="Sign up screen" loading="lazy" width="430" height="932"><figcaption>Sign up</figcaption></figure><figure class="phone"><img src="screen_06_verify_code.jpg" alt="Enter code (demo code shown) screen" loading="lazy" width="430" height="932"><figcaption>Enter code (demo code shown)</figcaption></figure></div></section><section><h2>Account setup with sample identity</h2><p class="lede">Three setup steps. Identity uses a generated sample card; the camera is never offered for the CNIC.</p><div class="grid"><figure class="phone"><img src="screen_07_setup_details.jpg" alt="Step 1: your details screen" loading="lazy" width="430" height="932"><figcaption>Step 1: your details</figcaption></figure><figure class="phone"><img src="screen_08_setup_photo.jpg" alt="Step 2: profile picture screen" loading="lazy" width="430" height="932"><figcaption>Step 2: profile picture</figcaption></figure><figure class="phone"><img src="screen_09_setup_photo_sample.jpg" alt="Step 2: sample picture chosen screen" loading="lazy" width="430" height="932"><figcaption>Step 2: sample picture chosen</figcaption></figure><figure class="phone"><img src="screen_10_identity_consent.jpg" alt="Step 3: consent screen" loading="lazy" width="430" height="932"><figcaption>Step 3: consent</figcaption></figure><figure class="phone"><img src="screen_11_identity_sample_number.jpg" alt="Step 3: sample number screen" loading="lazy" width="430" height="932"><figcaption>Step 3: sample number</figcaption></figure><figure class="phone"><img src="screen_12_identity_sample_card.jpg" alt="Step 3: sample card screen" loading="lazy" width="430" height="932"><figcaption>Step 3: sample card</figcaption></figure><figure class="phone"><img src="screen_13_identity_review.jpg" alt="Step 3: check and submit screen" loading="lazy" width="430" height="932"><figcaption>Step 3: check and submit</figcaption></figure><figure class="phone"><img src="screen_14_status_pending_demo.jpg" alt="Status: pending, demo approval screen" loading="lazy" width="430" height="932"><figcaption>Status: pending, demo approval</figcaption></figure><figure class="phone"><img src="screen_15_status_rejected.jpg" alt="Status: rejected screen" loading="lazy" width="430" height="932"><figcaption>Status: rejected</figcaption></figure><figure class="phone"><img src="screen_16_status_suspended.jpg" alt="Status: suspended screen" loading="lazy" width="430" height="932"><figcaption>Status: suspended</figcaption></figure></div></section><section><h2>Home and competitions</h2><p class="lede">Browse, open a competition, join, and see the result of a finished one.</p><div class="grid"><figure class="phone"><img src="screen_20_home.jpg" alt="Home screen" loading="lazy" width="430" height="932"><figcaption>Home</figcaption></figure><figure class="phone"><img src="screen_21_home_upcoming.jpg" alt="Home: upcoming screen" loading="lazy" width="430" height="932"><figcaption>Home: upcoming</figcaption></figure><figure class="phone"><img src="screen_22_details.jpg" alt="Competition details screen" loading="lazy" width="430" height="932"><figcaption>Competition details</figcaption></figure><figure class="phone"><img src="screen_23_join_sheet.jpg" alt="Join sheet screen" loading="lazy" width="430" height="932"><figcaption>Join sheet</figcaption></figure><figure class="phone"><img src="screen_24_join_success.jpg" alt="Join confirmation screen" loading="lazy" width="430" height="932"><figcaption>Join confirmation</figcaption></figure><figure class="phone"><img src="screen_25_details_joined.jpg" alt="Details after joining screen" loading="lazy" width="430" height="932"><figcaption>Details after joining</figcaption></figure><figure class="phone"><img src="screen_26_result_details.jpg" alt="Result details screen" loading="lazy" width="430" height="932"><figcaption>Result details</figcaption></figure></div></section><section><h2>My Games, Results and Profile</h2><p class="lede">The other three tabs.</p><div class="grid"><figure class="phone"><img src="screen_27_my_games.jpg" alt="My Games screen" loading="lazy" width="430" height="932"><figcaption>My Games</figcaption></figure><figure class="phone"><img src="screen_40_my_games_empty.jpg" alt="My Games: empty screen" loading="lazy" width="430" height="932"><figcaption>My Games: empty</figcaption></figure><figure class="phone"><img src="screen_28_results.jpg" alt="Results screen" loading="lazy" width="430" height="932"><figcaption>Results</figcaption></figure><figure class="phone"><img src="screen_29_profile.jpg" alt="Profile screen" loading="lazy" width="430" height="932"><figcaption>Profile</figcaption></figure><figure class="phone"><img src="screen_30_edit_profile.jpg" alt="Edit profile screen" loading="lazy" width="430" height="932"><figcaption>Edit profile</figcaption></figure></div></section><section><h2>Notifications, support, legal and account</h2><p class="lede">Pages that open on top of the tabs.</p><div class="grid"><figure class="phone"><img src="screen_36_notifications.jpg" alt="Notifications screen" loading="lazy" width="430" height="932"><figcaption>Notifications</figcaption></figure><figure class="phone"><img src="screen_31_support.jpg" alt="Support and help screen" loading="lazy" width="430" height="932"><figcaption>Support and help</figcaption></figure><figure class="phone"><img src="screen_32_support_requests.jpg" alt="Support: your requests screen" loading="lazy" width="430" height="932"><figcaption>Support: your requests</figcaption></figure><figure class="phone"><img src="screen_33_support_request.jpg" alt="Support request thread screen" loading="lazy" width="430" height="932"><figcaption>Support request thread</figcaption></figure><figure class="phone"><img src="screen_34_privacy.jpg" alt="Privacy policy screen" loading="lazy" width="430" height="932"><figcaption>Privacy policy</figcaption></figure><figure class="phone"><img src="screen_35_delete_account.jpg" alt="Delete account screen" loading="lazy" width="430" height="932"><figcaption>Delete account</figcaption></figure></div></section>
+
+<section>
+  <h2>Illustrations and sample images</h2>
+  <p class="lede">All product imagery is drawn in code. It is temporary and is not studio photography or a 3D render.</p>
+  <figure class="wide"><img src="prizes.jpg" alt="Prize illustrations: phone, headphones, watch, TV, laptop and gift box" loading="lazy"><figcaption>Prize illustrations. A prize with no artwork, such as a motorbike, shows the gift box.</figcaption></figure>
+  <figure class="wide"><img src="gift_states.jpg" alt="The gift box closed, turning, untying and with the lid lifted" loading="lazy"><figcaption>Gift box states used by the splash.</figcaption></figure>
+  <div class="pair">
+    <figure class="wide"><img src="sample_cnic_front.jpg" alt="Generated sample card marked SAMPLE - NOT A REAL CNIC, front" loading="lazy"><figcaption>Sample identity card, front. Generated by the app.</figcaption></figure>
+    <figure class="wide"><img src="sample_cnic_back.jpg" alt="Generated sample card marked SAMPLE - NOT A REAL CNIC, back" loading="lazy"><figcaption>Sample identity card, back.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>How to read these images</h2>
+  <p class="note">Every screen image is a <strong>Flutter test-renderer preview</strong>: the app's real screens and font, drawn by the automated test run with demo data. None is an emulator or phone screenshot.</p>
+  <div class="cards" style="margin-top:16px">
+    <div class="card"><h3>What the renderer cannot show</h3><ul>
+      <li>Photos and the sample images do not load in it, so avatars and CNIC thumbnails look empty.</li>
+      <li>The wave emoji next to the Home greeting shows as a small box.</li>
+      <li>Motion: floating art, transitions and the success tick are still.</li>
+    </ul></div>
+    <div class="card"><h3>Not tested yet</h3><ul>
+      <li>Anything on a real phone or emulator.</li>
+      <li>Animation smoothness and the 60 frames per second target.</li>
+      <li>The hand-over from the Android launch screen to the splash, and the launcher icon.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisions waiting for the product owner</h2>
+  <p class="lede">None of these blocks acceptance testing.</p>
+  <div class="table"><table>
+    <thead><tr><th>#</th><th>Decision</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>When to enable real identity collection</td><td>Keep locked, or enable after privacy, legal and security approval</td><td>Keep locked for now</td></tr>
+      <tr><td class="num">2</td><td>Professional product and gift artwork</td><td>Keep the drawn art, commission 3D renders or photos, or commission a ready-made gift animation</td><td>Commission renders; add a commissioned animation if the storyboard cannot be matched in code</td></tr>
+      <tr><td class="num">3</td><td>Remaining screen redesigns</td><td>Raised after phase 1</td><td>Closed: done in phase 2</td></tr>
+      <tr><td class="num">4</td><td>Old onboarding images still bundled but unused</td><td>Remove or keep</td><td>Remove</td></tr>
+      <tr><td class="num">5</td><td>Storyboard sign-in methods: email and password, Google, Apple</td><td>Stay with the WhatsApp code only, or add methods</td><td>Stay with the WhatsApp code</td></tr>
+      <tr><td class="num">6</td><td>Storyboard countdowns and participant or winner totals</td><td>Keep closing dates and real counts, or show countdowns and totals</td><td>Keep dates and real counts</td></tr>
+      <tr><td class="num">7</td><td>Home shortcut row, Categories and favourites</td><td>Leave out, or add as new features</td><td>Leave out</td></tr>
+      <tr><td class="num">8</td><td>Wave emoji in the Home greeting</td><td>Keep or remove</td><td>Keep</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+</body>
+</html>
